@@ -318,6 +318,7 @@ svg{display:block}
   </symbol>
 </svg>
 
+<script src="firebase-config.js"></script>
 <script>
 "use strict";
 /* ================= constants ================= */
@@ -375,7 +376,8 @@ function load(){
   s.recurring=s.recurring||[];s.learned=s.learned||{};s.expenses=s.expenses||[];
   return s;
 }
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch{toast("השמירה נכשלה: אין מקום בזיכרון הדפדפן")}}
+function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch{toast("השמירה נכשלה: אין מקום בזיכרון הדפדפן")}}
+function save(){saveLocal();if(typeof Sync!=="undefined"&&Sync.on)Sync.push()}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch{}
 
 const catOf=id=>S.cats.find(c=>c.id===id)||S.cats.find(c=>c.id==="other");
@@ -399,8 +401,8 @@ function runRecurring(){
       const k=mkey(d);
       const dim=new Date(y,m,0).getDate();const day=Math.min(r.day||1,dim);
       const ds=k+"-"+pad(day);
-      if(!r.done.includes(k)&&ds<=today()){
-        S.expenses.push({id:uid(),amount:r.amount,cat:r.cat,merchant:r.name,note:"הוצאה קבועה",date:ds,method:r.method||"credit",recur:r.id,ts:Date.now()});
+      if(!r.done.includes(k)&&ds<=today()&&!S.expenses.some(x=>x.id==="r"+r.id+"_"+k)){
+        S.expenses.push({id:"r"+r.id+"_"+k,amount:r.amount,cat:r.cat,merchant:r.name,note:"הוצאה קבועה",date:ds,method:r.method||"credit",recur:r.id,ts:Date.now()});
         r.done.push(k);added++;
       }
       m++;if(m>12){m=1;y++}
@@ -437,6 +439,7 @@ function rowHTML(e){
   const sub=[c.name];
   if(e.method&&e.method!=="credit")sub.push(METHODS.find(m=>m.id===e.method)?.name||"");
   if(e.note&&e.note!=="הוצאה קבועה")sub.push(e.note);
+  if(Sync.on&&e.by&&Object.keys(Sync.names).length>1)sub.push(Sync.names[e.by]||"");
   const tags=(e.inst?`<span class="tag">${e.inst.i}/${e.inst.n}</span>`:"")+(e.recur?`<span class="tag">קבוע</span>`:"");
   return `<button class="row" data-edit="${esc(e.id)}" style="--c:${esc(c.color)}"><div class="cicon">${esc(c.icon)}</div><div class="what"><b>${esc(e.merchant||c.name)}${tags}</b><small>${esc(sub.join(" · "))}</small></div><div class="amt num">${fmt2(e.amount)} ₪</div></button>`;
 }
@@ -551,7 +554,8 @@ function statsView(){
 function settingsView(){
   const url=location.origin+location.pathname;
   const sc=`${url}?amount=[סכום]&merchant=[סוחר]`;
-  return `<section class="card"><div class="card-h"><h2>כללי</h2></div><div class="set-list">
+  return `${shareCard()}
+  <section class="card"><div class="card-h"><h2>כללי</h2></div><div class="set-list">
     <button class="set-item" data-act="budget"><div class="si"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 9.5c0-1.2 1.3-2 3-2s3 .8 3 2-1.3 1.8-3 2.3-3 1.1-3 2.4 1.3 2 3 2 3-.8 3-2"/></svg></div><div><b>תקציב חודשי</b><small class="num">${S.budget?fmt(S.budget)+" ₪":"לא הוגדר"}</small></div><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 6-6 6 6 6"/></svg></button>
     <button class="set-item" data-act="cats"><div class="si"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></div><div><b>קטגוריות</b><small>${S.cats.length} קטגוריות · הוספה, עריכה ומילות זיהוי</small></div><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 6-6 6 6 6"/></svg></button>
     <button class="set-item" data-act="recurring"><div class="si"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg></div><div><b>הוצאות קבועות</b><small>${S.recurring.length?S.recurring.length+" חיובים · "+fmt(sum(S.recurring))+" ₪ בחודש":"שכירות, מנויים, חוגים: נרשמות לבד כל חודש"}</small></div><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 6-6 6 6 6"/></svg></button>
@@ -569,7 +573,7 @@ function settingsView(){
   </div></section>
 
   <section class="card"><div class="card-h"><h2>הנתונים שלך</h2></div><div class="howto">
-    <div>הכול נשמר במכשיר הזה בלבד, ושום דבר לא נשלח לשרת. מומלץ לגבות מדי פעם, כדי לא לאבד נתונים ולהעביר אותם למכשיר אחר.</div>
+    <div>${Sync.on?"הנתונים מסונכרנים עם הבית המשותף, ויש עותק גם במכשיר הזה.":"הכול נשמר במכשיר הזה בלבד, ושום דבר לא נשלח לשרת."} מומלץ לגבות מדי פעם, כדי לא לאבד נתונים ולהעביר אותם למכשיר אחר.</div>
     <div class="btn-row"><button class="btn" data-act="csv">ייצוא לאקסל (CSV)</button><button class="btn" data-act="backup">גיבוי לקובץ</button><button class="btn" data-act="restore">שחזור מגיבוי</button></div>
     <button class="btn danger" data-act="wipe">מחיקת כל הנתונים</button>
   </div></section>
@@ -849,6 +853,7 @@ function copy(t){
 /* ================= URL intake (iPhone Shortcut) ================= */
 function intake(){
   const p=new URLSearchParams(location.search);
+  if(p.has("join")){const code=p.get("join");history.replaceState(null,"",location.pathname);tab="settings";render();openJoin(code);return}
   if(!p.has("amount")&&!p.has("add"))return;
   const raw=(p.get("amount")||"").replace(/,/g,"").replace(/[^\d.]/g,"");
   const amount=Math.round((parseFloat(raw)||0)*100)/100;
@@ -863,8 +868,161 @@ function intake(){
   toast(`נרשמו ${fmt2(amount)} ₪ · ${catOf(cat).icon} ${catOf(cat).name}`,"שינוי",()=>openAdd({edit:e.id}));
 }
 
+
+/* ================= shared household (Firebase) ================= */
+const HOMEKEY="kupa-home";
+const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==="object"&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,k2)=>{o[k2]=x[k2];return o},{}):x);
+const clean=o=>JSON.parse(JSON.stringify(o));
+const Sync={
+  on:false,ready:false,status:"",hid:null,uid:null,db:null,names:{},home:null,known:new Map(),knownSettings:"",unsubs:[],sdk:null,
+  configured(){return !!(window.KUPA_FIREBASE&&window.KUPA_FIREBASE.apiKey)},
+  saved(){try{return JSON.parse(localStorage.getItem(HOMEKEY))}catch{return null}},
+  remember(v){try{v?localStorage.setItem(HOMEKEY,JSON.stringify(v)):localStorage.removeItem(HOMEKEY)}catch{}},
+  settingsOf(){return clean({cats:S.cats,budget:S.budget,recurring:S.recurring,learned:S.learned})},
+  async loadSdk(){
+    if(this.sdk)return this.sdk;
+    const V="10.12.2",base=`https://www.gstatic.com/firebasejs/${V}/`;
+    for(const f of["firebase-app-compat.js","firebase-auth-compat.js","firebase-firestore-compat.js"])
+      await new Promise((ok,bad)=>{const sc=document.createElement("script");sc.src=base+f;sc.onload=ok;sc.onerror=()=>bad(new Error("sdk"));document.head.append(sc)});
+    firebase.initializeApp(window.KUPA_FIREBASE);
+    const db=firebase.firestore();
+    try{await db.enablePersistence({synchronizeTabs:true})}catch{}
+    const cred=firebase.auth().currentUser||await new Promise(res=>{const u=firebase.auth().onAuthStateChanged(x=>{u();res(x)})});
+    this.uid=(cred||(await firebase.auth().signInAnonymously()).user).uid;
+    this.db=db;this.sdk=firebase;return firebase;
+  },
+  ref(){return this.db.collection("households").doc(this.hid)},
+  async start(){
+    const h=this.saved();if(!h||!this.configured())return;
+    this.status="מתחבר…";
+    try{await this.loadSdk();this.attach(h.hid)}catch(e){this.status="אין חיבור כרגע. הנתונים נשמרים במכשיר ויסונכרנו כשיחזור החיבור.";if(tab==="settings")render()}
+  },
+  attach(hid){
+    this.detach();this.hid=hid;this.on=true;this.ready=false;
+    const ref=this.ref();
+    this.unsubs.push(ref.onSnapshot(snap=>{
+      if(!snap.exists){this.status="הבית המשותף לא נמצא";return}
+      const d=snap.data();
+      if(!(d.members||[]).includes(this.uid)){this.leaveLocal("הוסרת מהבית המשותף");return}
+      this.home={name:d.name||"הבית שלנו",members:d.members||[]};this.names=d.names||{};
+      if(d.settings){const st=d.settings;S.cats=st.cats&&st.cats.length?st.cats:S.cats;S.budget=+st.budget||0;S.recurring=st.recurring||[];S.learned=st.learned||{};this.knownSettings=canon(this.settingsOf())}
+      this.gotHome=true;this.maybeReady();
+      this.status=snap.metadata.fromCache?"לא מקוון. השינויים יישלחו כשיחזור החיבור":"מסונכרן";
+      $("brandSub").textContent=this.home.name;
+      saveLocal();render();
+    },err=>{this.status="שגיאת חיבור ("+(err.code||"")+")";if(tab==="settings")render()}));
+    this.unsubs.push(ref.collection("expenses").onSnapshot({includeMetadataChanges:false},snap=>{
+      const list=snap.docs.map(x=>({...x.data(),id:x.id}));
+      this.known=new Map(list.map(e=>[e.id,canon(e)]));
+      S.expenses=list;
+      this.gotExp=true;this.maybeReady();
+      saveLocal();render();
+    },err=>{this.status="אין הרשאה לנתוני הבית ("+(err.code||"")+")";if(tab==="settings")render()}));
+  },
+  maybeReady(){if(this.ready||!this.gotHome||!this.gotExp)return;this.ready=true;const n=S.expenses.length;runRecurring();if(S.expenses.length!==n)this.push()},
+  detach(){this.gotHome=false;this.gotExp=false;this.unsubs.forEach(u=>{try{u()}catch{}});this.unsubs=[];this.on=false;this.ready=false;this.known=new Map();this.home=null;this.names={};$("brandSub").textContent="ניהול הוצאות"},
+  async push(){
+    if(!this.on||!this.db)return;
+    const col=this.ref().collection("expenses");const ops=[];
+    const ids=new Set();
+    for(const e of S.expenses){ids.add(e.id);if(!e.by)e.by=this.uid;const c=canon(clean(e));if(this.known.get(e.id)!==c){this.known.set(e.id,c);const {id,...rest}=clean(e);ops.push(b=>b.set(col.doc(id),rest))}}
+    for(const id of[...this.known.keys()])if(!ids.has(id)){this.known.delete(id);ops.push(b=>b.delete(col.doc(id)))}
+    const st=this.settingsOf(),sc=canon(st);
+    if(sc!==this.knownSettings){this.knownSettings=sc;ops.push(b=>b.update(this.ref(),{settings:st}))}
+    try{for(let i=0;i<ops.length;i+=400){const b=this.db.batch();ops.slice(i,i+400).forEach(f=>f(b));await b.commit()}}
+    catch(e){toast("הסנכרון נכשל. השינוי נשמר במכשיר")}
+  },
+  newCode(){const a="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let s="";const r=crypto.getRandomValues(new Uint32Array(10));r.forEach(n=>s+=a[n%a.length]);return s},
+  async create(homeName,myName){
+    await this.loadSdk();
+    const hid=this.newCode();
+    await this.db.collection("households").doc(hid).set({name:homeName,members:[this.uid],names:{[this.uid]:myName},created:Date.now(),settings:this.settingsOf()});
+    this.hid=hid;this.on=true;this.knownSettings=canon(this.settingsOf());this.known=new Map();
+    await this.push();
+    this.remember({hid});this.attach(hid);
+  },
+  async join(code,myName,keepMine){
+    await this.loadSdk();
+    const hid=String(code).toUpperCase().replace(/[^A-Z0-9]/g,"");
+    const ref=this.db.collection("households").doc(hid);
+    const snap=await ref.get();if(!snap.exists)throw new Error("notfound");
+    await ref.update({members:firebase.firestore.FieldValue.arrayUnion(this.uid),["names."+this.uid]:myName});
+    if(keepMine&&S.expenses.length){
+      const col=ref.collection("expenses");const mine=S.expenses.filter(e=>!e.recur);
+      for(let i=0;i<mine.length;i+=400){const b=this.db.batch();mine.slice(i,i+400).forEach(e=>{const {id,...rest}=clean({...e,by:this.uid});b.set(col.doc(id),rest)});await b.commit()}
+    }
+    this.remember({hid});this.attach(hid);
+  },
+  async leave(){
+    try{await this.ref().update({members:firebase.firestore.FieldValue.arrayRemove(this.uid)})}catch{}
+    this.leaveLocal("יצאת מהבית המשותף. עותק של הנתונים נשאר אצלך במכשיר.");
+  },
+  leaveLocal(msg){this.detach();this.hid=null;this.remember(null);S.expenses.forEach(e=>delete e.by);saveLocal();render();toast(msg)}
+};
+
+function shareCard(){
+  const ic='<div class="si"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/></svg></div>';
+  if(!Sync.configured())return `<section class="card"><div class="card-h"><h2>בית משותף</h2></div><div class="howto"><div>ניהול הוצאות משותף עם בן או בת הזוג או השותפים לדירה. האפשרות תופעל אחרי חיבור לשרת הסנכרון.</div></div></section>`;
+  if(!Sync.on)return `<section class="card"><div class="card-h"><h2>בית משותף</h2></div><div class="howto">
+    <div>מנהלים את ההוצאות של הבית יחד: כל אחד רושם מהטלפון שלו, ושניכם רואים את אותן הוצאות, אותו תקציב ואותן קטגוריות, בזמן אמת.</div>
+    ${Sync.status?`<div style="color:var(--warn)">${esc(Sync.status)}</div>`:""}
+    <div class="btn-row"><button class="btn primary" data-share="create">יצירת בית משותף</button><button class="btn" data-share="join">הצטרפות עם קוד</button></div></div></section>`;
+  const code=Sync.hid, link=location.origin+location.pathname+"?join="+code;
+  const names=(Sync.home?.members||[]).map(u=>Sync.names[u]||"חבר/ה");
+  const okSync=Sync.status==="מסונכרן";
+  return `<section class="card"><div class="card-h"><h2>${esc(Sync.home?.name||"בית משותף")}</h2><span style="display:flex;align-items:center;gap:6px"><i style="width:8px;height:8px;border-radius:50%;background:${okSync?"var(--good)":"var(--warn)"}"></i>${esc(Sync.status)}</span></div>
+   <div class="set-list"><div class="set-item">${ic}<div><b>${names.length} ${names.length===1?"משתתף":"משתתפים"}</b><small>${esc(names.join(", "))}</small></div></div></div>
+   <div class="howto" style="margin-top:8px"><div>כדי לצרף מישהו, שלחו לו את הקישור. אפשר גם להקליד את הקוד במסך ההצטרפות:</div>
+   <div class="code" id="hCode" style="font-size:20px;letter-spacing:.15em;text-align:center">${esc(code)}</div>
+   <div class="btn-row"><button class="btn primary" data-share="invite">העתקת קישור הזמנה</button><button class="btn danger" data-share="leave">יציאה מהבית</button></div>
+   <span id="inviteLink" hidden>${esc(link)}</span></div></section>`;
+}
+document.addEventListener("click",ev=>{
+  const b=ev.target.closest("[data-share]");if(!b)return;
+  const a=b.dataset.share;
+  if(a==="create")openCreate();
+  else if(a==="join")openJoin("");
+  else if(a==="invite"){const link=$("inviteLink").textContent;const txt=`הצטרפו לניהול ההוצאות המשותף שלנו בקופה קטנה:\n${link}`;
+    if(navigator.share)navigator.share({title:"קופה קטנה",text:txt}).catch(()=>{});else copy(link)}
+  else if(a==="leave")openConfirm("לצאת מהבית המשותף?","לא תראה יותר הוצאות חדשות של הבית. עותק של מה שיש עכשיו יישאר אצלך במכשיר.","יציאה",()=>Sync.leave());
+});
+function openCreate(){
+  openSheet(`<div class="sheet-h"><h3 id="sheetTitle">בית משותף חדש</h3>${xBtn}</div>
+   <p style="color:var(--muted);font-size:14px;margin:4px 0 0">ההוצאות, התקציב והקטגוריות שכבר יש לך יעברו לבית המשותף. אחר כך תקבל קישור לשלוח לשותף.</p>
+   <label class="label" for="hName">שם הבית</label><label class="field" style="margin-top:6px"><input id="hName" maxlength="30" placeholder="למשל: הבית של דנה ויובל"></label>
+   <label class="label" for="myName">השם שלך</label><label class="field" style="margin-top:6px"><input id="myName" maxlength="20" placeholder="איך יופיע השם שלך לאחרים"></label>
+   <button class="save" id="hGo">יצירה</button>`);
+  $("hGo").onclick=async()=>{
+    const hn=$("hName").value.trim()||"הבית שלנו",mn=$("myName").value.trim();if(!mn){$("myName").focus();toast("צריך למלא את השם שלך");return}
+    $("hGo").disabled=true;$("hGo").textContent="יוצר…";
+    try{await Sync.create(hn,mn);closeSheet();tab="settings";render();toast("הבית המשותף נוצר. עכשיו אפשר להזמין שותף")}
+    catch(e){$("hGo").disabled=false;$("hGo").textContent="יצירה";toast("היצירה נכשלה. בדקו את החיבור לאינטרנט ונסו שוב")}
+  };
+}
+function openJoin(code){
+  if(!Sync.configured()){toast("השיתוף עדיין לא הופעל באפליקציה");return}
+  if(Sync.on){toast("כבר יש לך בית משותף. כדי להצטרף לאחר, צריך קודם לצאת ממנו");return}
+  const has=S.expenses.length;
+  openSheet(`<div class="sheet-h"><h3 id="sheetTitle">הצטרפות לבית משותף</h3>${xBtn}</div>
+   <label class="label" for="jCode">קוד ההזמנה</label><label class="field" style="margin-top:6px"><input id="jCode" maxlength="14" placeholder="10 תווים" style="direction:ltr;text-align:center;letter-spacing:.15em;font-weight:600;text-transform:uppercase" autocapitalize="characters"></label>
+   <label class="label" for="myName">השם שלך</label><label class="field" style="margin-top:6px"><input id="myName" maxlength="20" placeholder="איך יופיע השם שלך לאחרים"></label>
+   ${has?`<span class="label">יש לך כבר ${has} הוצאות במכשיר הזה</span><div class="seg" id="jKeep" style="margin-top:8px"><button type="button" data-k="1" aria-pressed="true">להוסיף אותן לבית</button><button type="button" data-k="0" aria-pressed="false">להשאיר רק אצלי</button></div>`:""}
+   <button class="save" id="jGo">הצטרפות</button>`);
+  $("jCode").value=code||"";let keep=true;
+  if(has)$("jKeep").querySelectorAll("button").forEach(b=>b.onclick=()=>{keep=b.dataset.k==="1";$("jKeep").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)))});
+  setTimeout(()=>(code?$("myName"):$("jCode")).focus(),300);
+  $("jGo").onclick=async()=>{
+    const c=$("jCode").value.trim(),mn=$("myName").value.trim();
+    if(c.replace(/[^A-Za-z0-9]/g,"").length<8){toast("הקוד לא שלם");return}
+    if(!mn){$("myName").focus();toast("צריך למלא את השם שלך");return}
+    $("jGo").disabled=true;$("jGo").textContent="מצטרף…";
+    try{await Sync.join(c,mn,keep);closeSheet();tab="home";render();toast("הצטרפת לבית המשותף")}
+    catch(e){$("jGo").disabled=false;$("jGo").textContent="הצטרפות";toast(e.message==="notfound"?"לא נמצא בית עם הקוד הזה. בדקו שהקוד נכון":"ההצטרפות נכשלה. בדקו את החיבור לאינטרנט")}
+  };
+}
+
 /* ================= boot ================= */
-applyTheme();runRecurring();render();intake();
+applyTheme();if(!Sync.saved())runRecurring();render();intake();Sync.start();
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 </body>

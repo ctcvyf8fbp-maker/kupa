@@ -1,0 +1,15 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // The household id is a random 10-character invite code. Listing is blocked,
+    // so only people who received the code can open the household.
+    match /households/{hid} {
+      allow get, create, update: if request.auth != null;
+      allow list, delete: if false;
+      match /expenses/{eid} {
+        allow read, write: if request.auth != null
+          && request.auth.uid in get(/databases/$(database)/documents/households/$(hid)).data.members;
+      }
+    }
+  }
+}
