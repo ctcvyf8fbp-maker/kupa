@@ -62,7 +62,8 @@ svg{display:block}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:4px}
 .brand{display:flex;align-items:center;gap:10px}
 .brand svg{width:38px;height:38px;border-radius:11px;box-shadow:var(--shadow)}
-.brand h1{font-size:20px;font-weight:800;letter-spacing:-.01em;line-height:1.1}
+.brand h1{font-size:20px;font-weight:800;letter-spacing:-.01em;line-height:1.1;white-space:nowrap}
+@media (max-width:420px){.top .brand small{display:none}.brand h1{font-size:18px}.month span{min-width:78px;font-size:13px}.brand svg{width:34px;height:34px}}
 .brand small{display:block;font-family:var(--body);font-size:12px;color:var(--muted);font-weight:500}
 .month{display:flex;align-items:center;background:var(--surface);border-radius:999px;padding:4px;box-shadow:var(--shadow)}
 .month button{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--muted)}
@@ -75,7 +76,8 @@ svg{display:block}
 .hero::after{content:"";position:absolute;width:220px;height:220px;border-radius:50%;left:-70px;bottom:-120px;background:var(--accent);opacity:.16;filter:blur(2px)}
 .hero>*{position:relative;z-index:1}
 .eyebrow{font-size:13px;color:var(--ink-muted);font-weight:500}
-.big{direction:ltr;justify-content:flex-end;font-family:var(--display);font-weight:700;font-size:clamp(40px,12vw,54px);line-height:1.05;letter-spacing:-.02em;margin:4px 0 2px;display:flex;align-items:baseline;gap:6px}
+.big{direction:ltr;justify-content:flex-end;font-family:var(--display);font-weight:700;font-size:clamp(40px,12vw,54px);line-height:1.05;letter-spacing:-.02em;margin:4px 0 2px;display:flex;align-items:baseline;gap:0}
+.big .cur{margin-right:8px}
 .big .cur{font-size:.5em;font-weight:500;opacity:.7}
 .big .dec{font-size:.45em;opacity:.7;font-weight:500}
 .hero-line{font-size:14px;color:var(--ink-muted)}
@@ -265,6 +267,19 @@ svg{display:block}
 .emojis button{width:40px;height:40px;border-radius:12px;background:var(--sunk);font-size:20px;display:grid;place-items:center}
 .emojis button[aria-pressed="true"]{background:var(--accent-soft);box-shadow:0 0 0 2px var(--accent)}
 .manage .row{grid-template-columns:auto 1fr auto}
+
+/* receipts on expenses */
+.rowx{display:flex;align-items:center;gap:4px}
+.rowx .row{flex:1;min-width:0}
+.recbtn{flex:none;width:36px;height:36px;border-radius:11px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center}
+.recpill{display:flex;justify-content:center;margin-top:2px}
+.recpill>button{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:var(--sunk);font-size:14px;font-weight:600;color:var(--fg)}
+.recpill>button svg{color:var(--accent)}
+.recat{display:flex;align-items:center;gap:10px;background:var(--accent-soft);border-radius:14px;padding:6px 6px 6px 12px;max-width:100%}
+.recat img,.recat .wpdf{width:38px;height:46px;border-radius:8px;object-fit:cover;flex:none;display:grid;place-items:center;background:var(--surface)}
+.recat span{flex:1;min-width:0;font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.recat button{font-size:13px;font-weight:600;color:var(--accent);padding:6px 8px}
+.recview{width:100%;max-height:70dvh;object-fit:contain;border-radius:16px;background:var(--sunk);display:block}
 
 /* warranty */
 .top-r{display:flex;align-items:center;gap:8px}
@@ -517,7 +532,8 @@ function rowHTML(e){
   if(e.note&&e.note!=="הוצאה קבועה")sub.push(e.note);
   if(Sync.on&&e.by&&Object.keys(Sync.names).length>1)sub.push(Sync.names[e.by]||"");
   const tags=(e.inst?`<span class="tag">${e.inst.i}/${e.inst.n}</span>`:"")+(e.recur?`<span class="tag">קבוע</span>`:"");
-  return `<button class="row" data-edit="${esc(e.id)}" style="--c:${esc(c.color)}"><div class="cicon">${esc(c.icon)}</div><div class="what"><b>${esc(e.merchant||c.name)}${tags}</b><small>${esc(sub.join(" · "))}</small></div><div class="amt num">${fmt2(e.amount)} ₪</div></button>`;
+  const rec=e.receipt?`<button class="recbtn" data-rec="${esc(e.receipt.rid)}" data-rtype="${esc(e.receipt.type||"")}" data-rtitle="${esc(e.merchant||c.name)}" aria-label="פתיחת הקבלה"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18l-2.5-1.5L14 21l-2-1.5L10 21l-2.5-1.5L5 21z"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg></button>`:"";
+  return `<div class="rowx"><button class="row" data-edit="${esc(e.id)}" style="--c:${esc(c.color)}"><div class="cicon">${esc(c.icon)}</div><div class="what"><b>${esc(e.merchant||c.name)}${tags}</b><small>${esc(sub.join(" · "))}</small></div><div class="amt num">${fmt2(e.amount)} ₪</div></button>${rec}</div>`;
 }
 function listHTML(items,limit){
   if(!items.length)return "";
@@ -662,6 +678,7 @@ function settingsView(){
 function bindView(){
   const v=$("view");
   v.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>openAdd({edit:b.dataset.edit}));
+  v.querySelectorAll("[data-rec]").forEach(b=>b.onclick=()=>openReceipt(b.dataset.rec,b.dataset.rtype,b.dataset.rtitle));
   v.querySelectorAll("[data-repeat]").forEach(b=>b.onclick=()=>{const e=S.expenses.find(x=>x.id===b.dataset.repeat);openAdd({prefill:e})});
   v.querySelectorAll("[data-tab-go]").forEach(b=>b.onclick=()=>go(b.dataset.tabGo));
   v.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{filterCat=b.dataset.f;render()});
@@ -713,12 +730,15 @@ function openAdd({edit,prefill,method}={}){
      method:method||(base&&base.method)||"credit",
      inst:e&&e.inst?e.inst.n:1,
      date:e?e.date:today(), note:e&&e.note!=="הוצאה קבועה"?e.note||"":"",
-     group:e&&e.inst?e.inst.g:null, recur:e?e.recur:null};
+     group:e&&e.inst?e.inst.g:null, recur:e?e.recur:null,
+     rec:e&&e.receipt?{...e.receipt,existing:true}:null};
   if(e&&e.inst)F.date=addMonths(e.date,-(e.inst.i-1));
   const methodsHTML=METHODS.map(m=>`<button type="button" data-m="${m.id}">${m.name}</button>`).join("");
   openSheet(`<div class="sheet-h"><h3 id="sheetTitle">${e?"עריכת הוצאה":method==="credit"?"תשלום באשראי":method==="cash"?"תשלום במזומן":"הוצאה חדשה"}</h3>${xBtn}</div>
    <div class="amount-disp num" aria-live="polite"><span class="cur">₪</span><span class="val" id="aVal"></span><span class="caret"></span></div>
    <div class="inst-note num" id="instNote"></div>
+   <div class="recpill" id="fRec"></div>
+   <input type="file" id="fRecCam" accept="image/*" capture="environment" hidden><input type="file" id="fRecFile" accept="image/*,application/pdf" hidden>
    <label class="field"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.5-5h15L21 9M3 9v11h18V9M3 9h18M9 20v-6h6v6"/></svg><input id="fMer" placeholder="איפה? שם העסק" list="merList" autocomplete="off" enterkeyhint="done"><span class="auto" id="autoTag" hidden>זוהה אוטומטית</span></label>
    <datalist id="merList">${[...new Set(S.expenses.map(x=>x.merchant).filter(Boolean))].slice(-200).map(m=>`<option value="${esc(m)}">`).join("")}</datalist>
    <div class="cats" id="fCats" role="group" aria-label="קטגוריה"></div>
@@ -742,7 +762,9 @@ function openAdd({edit,prefill,method}={}){
   if(e)$("fDel").onclick=()=>removeExpense(e);
   [mer,$("fNote")].forEach(i=>i.addEventListener("keydown",ev=>{if(ev.key==="Enter"){ev.preventDefault();i.blur()}}));
   document.addEventListener("keydown",padKeys);
-  drawCats();drawMethod();drawAmount();
+  drawCats();drawMethod();drawAmount();drawRec();
+  const pickRec=ev=>{const f=ev.target.files[0];ev.target.value="";if(f)attachRec(f)};
+  $("fRecCam").onchange=pickRec;$("fRecFile").onchange=pickRec;
 }
 function padKeys(ev){
   if(!$("sheet").classList.contains("on")||!F)return;
@@ -784,12 +806,15 @@ function saveForm(){
   const old=F.id?S.expenses.find(x=>x.id===F.id):null;
   // remove old (or whole installment group)
   if(old){S.expenses=S.expenses.filter(x=>old.inst?!(x.inst&&x.inst.g===old.inst.g):x.id!==old.id)}
+  let receipt;
+  if(F.rec&&F.rec.blob){const rid="r"+uid();try{IDB.put(rid,F.rec.blob);receipt={local:true,rid,type:F.rec.type}}catch{}}
+  else if(F.rec&&F.rec.existing)receipt={local:true,rid:F.rec.rid,type:F.rec.type};
   const n=F.method==="credit"&&!F.recur?F.inst:1;
   const ts=Date.now();
   if(n>1){
     const g=F.group||uid();const per=Math.floor(total/n*100)/100;const first=Math.round((total-per*(n-1))*100)/100;
-    for(let i=1;i<=n;i++)S.expenses.push({id:uid(),amount:i===1?first:per,cat,merchant,note:F.note.trim(),date:addMonths(F.date,i-1),method:"credit",inst:{g,i,n,total},ts:ts+i});
-  }else S.expenses.push({id:old&&!old.inst?old.id:uid(),amount:total,cat,merchant,note:F.note.trim(),date:F.date||today(),method:F.method,recur:F.recur||undefined,ts:old?old.ts:ts});
+    for(let i=1;i<=n;i++)S.expenses.push({id:uid(),amount:i===1?first:per,cat,merchant,note:F.note.trim(),date:addMonths(F.date,i-1),method:"credit",inst:{g,i,n,total},receipt,ts:ts+i});
+  }else S.expenses.push({id:old&&!old.inst?old.id:uid(),amount:total,cat,merchant,note:F.note.trim(),date:F.date||today(),method:F.method,recur:F.recur||undefined,receipt,ts:old?old.ts:ts});
   save();closeSheet();
   const d=parseD(F.date);if(mkey(d)!==mkey(view)&&!old){view=new Date(d.getFullYear(),d.getMonth(),1)}
   render();vibrate(20);
@@ -1116,6 +1141,53 @@ function openJoin(code){
     try{await Sync.join(c,mn,keep);closeSheet();tab="home";render();toast("הצטרפת לבית המשותף")}
     catch(e){$("jGo").disabled=false;$("jGo").textContent="הצטרפות";toast(e.message==="notfound"?"לא נמצא בית עם הקוד הזה. בדקו שהקוד נכון":"ההצטרפות נכשלה. בדקו את החיבור לאינטרנט")}
   };
+}
+
+/* ================= receipts on expenses ================= */
+const REC_ICON=`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18l-2.5-1.5L14 21l-2-1.5L10 21l-2.5-1.5L5 21z"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg>`;
+function drawRec(){
+  const box=$("fRec");if(!box)return;
+  if(!F.rec){box.innerHTML=`<button type="button" id="recAdd">${REC_ICON}צירוף קבלה</button>`;$("recAdd").onclick=()=>openRecPick();return}
+  const isPdf=String(F.rec.type).includes("pdf");
+  box.innerHTML=`<div class="recat">${isPdf?'<span class="wpdf">PDF</span>':`<img id="recThumb" alt="">`}<span id="recLbl">${F.rec.reading?"Claude קורא את הקבלה…":"קבלה מצורפת"}</span><button type="button" id="recView">הצגה</button><button type="button" id="recDel">הסרה</button></div>`;
+  if(!isPdf){const im=$("recThumb");if(F.rec.preview)im.src=F.rec.preview;else IDB.url(F.rec.rid).then(u=>{if(u&&im.isConnected)im.src=u})}
+  $("recView").onclick=()=>{if(F.rec.preview||F.rec.blob){const u=F.rec.preview||URL.createObjectURL(F.rec.blob);openUrl(u)}else IDB.url(F.rec.rid).then(u=>u?openUrl(u):toast("הקבלה לא נמצאה במכשיר הזה"))};
+  $("recDel").onclick=()=>{F.rec=null;drawRec()};
+}
+function openRecPick(){
+  // one tap: phone camera when available, otherwise a file picker
+  const touch=matchMedia("(pointer:coarse)").matches;
+  (touch?$("fRecCam"):$("fRecFile")).click();
+}
+async function attachRec(file){
+  if(!/^image\/|^application\/pdf$/.test(file.type)){toast("אפשר לצרף תמונה או PDF");return}
+  const blob=await shrinkImg(file);
+  const me=F;
+  F.rec={blob,type:blob.type||file.type,preview:file.type.startsWith("image/")?URL.createObjectURL(blob):null,reading:AI.has()&&!parseFloat(F.amount)};
+  drawRec();
+  if(!F.rec.reading)return;
+  try{
+    const b64=await blobToB64(blob);const isPdf=F.rec.type.includes("pdf");
+    const src={type:"base64",media_type:isPdf?"application/pdf":"image/jpeg",data:b64};
+    const r=await AI.json([isPdf?{type:"document",source:src}:{type:"image",source:src},{type:"text",text:"This is a store receipt, usually Israeli (Hebrew, ILS). Return the total amount paid, the business name as it is commonly known (e.g. \"שופרסל\", not the legal company name), and the date as YYYY-MM-DD (Israeli receipts write DD/MM/YY), or \"\" if not visible. Set isReceipt to false if this is not a receipt."}],
+      {type:"object",additionalProperties:false,required:["isReceipt","total","merchant","date"],properties:{isReceipt:{type:"boolean"},total:{type:"number"},merchant:{type:"string"},date:{type:"string"}}},"low");
+    if(F!==me||!F.rec)return;
+    F.rec.reading=false;
+    if(r.isReceipt){
+      if(r.total>0&&!parseFloat(F.amount)){F.amount=String(Math.round(r.total*100)/100);drawAmount()}
+      if(r.merchant&&!F.merchant.trim()){F.merchant=r.merchant;$("fMer").value=r.merchant;$("fMer").oninput()}
+      if(r.date&&!isNaN(parseD(r.date))&&r.date<=today()){F.date=r.date;$("fDate").value=r.date}
+    }
+    drawRec();$("recLbl").textContent=r.isReceipt?"הקבלה צורפה והפרטים מולאו":"קבלה מצורפת";
+  }catch(e){if(F===me&&F.rec){F.rec.reading=false;drawRec()}}
+}
+function openUrl(u){const a=document.createElement("a");a.href=u;a.target="_blank";a.rel="noopener";document.body.append(a);a.click();a.remove()}
+async function openReceipt(rid,type,title){
+  const u=await IDB.url(rid);
+  if(!u){toast("הקבלה שמורה במכשיר של מי שרשם את ההוצאה");return}
+  if(String(type).includes("pdf")){openUrl(u);return}
+  openSheet(`<div class="sheet-h"><h3 id="sheetTitle">קבלה · ${esc(title||"")}</h3>${xBtn}</div><img class="recview" src="${u}" alt="הקבלה"><div class="btn-row" style="margin-top:12px"><button class="btn" id="recFull">פתיחה במסך מלא</button></div>`);
+  $("recFull").onclick=()=>openUrl(u);
 }
 
 /* ================= boot ================= */

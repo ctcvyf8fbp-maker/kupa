@@ -3,6 +3,7 @@
    Loaded before the main script. Uses its globals (S, $, esc, save, render, openSheet, toast...) at call time. */
 
 const WCATS=[["electric","מוצרי חשמל","🔌"],["kitchen","מטבח","☕"],["tech","אלקטרוניקה","📱"],["computer","מחשבים","💻"],["furniture","ריהוט ובית","🛋️"],["tools","כלי עבודה","🔧"],["sport","ספורט ופנאי","🚲"],["kids","ילדים","🧸"],["fashion","ביגוד ואופנה","👟"],["other","אחר","📦"]];
+const ridOf=i=>i.receipt&&(i.receipt.rid||i.id);
 const wcatOf=id=>WCATS.find(c=>c[0]===id)||WCATS[WCATS.length-1];
 let wFilter="all", WF=null;
 
@@ -102,7 +103,7 @@ function wAlertsHTML(limit){
 
 /* ---------- views ---------- */
 function wThumb(i){
-  if(i.receipt&&i.receipt.local)return i.receipt.type&&i.receipt.type.includes("pdf")?`<div class="wthumb"><span class="wpdf">PDF</span></div>`:`<div class="wthumb" data-rid="${esc(i.id)}">${esc(wcatOf(i.category)[2])}</div>`;
+  if(i.receipt&&i.receipt.local)return i.receipt.type&&i.receipt.type.includes("pdf")?`<div class="wthumb"><span class="wpdf">PDF</span></div>`:`<div class="wthumb" data-rid="${esc(ridOf(i))}">${esc(wcatOf(i.category)[2])}</div>`;
   return `<div class="wthumb">${esc(wcatOf(i.category)[2])}</div>`;
 }
 function wCard(i){
@@ -238,10 +239,11 @@ async function saveItem(it){
   let item;
   if(it.id){item=S.items.find(x=>x.id===it.id);Object.assign(item,data)}
   else{item={id:"w"+uid(),...data,archived:false,ts:Date.now()};if(it.expenseId)item.expenseId=it.expenseId;S.items.push(item)}
-  if(WF&&WF.rec){try{await IDB.put(item.id,WF.rec.blob);item.receipt={local:true,type:WF.rec.type}}catch{toast("לא הצלחנו לשמור את תמונת החשבונית במכשיר")}}
+  if(WF&&WF.rec){try{await IDB.put(item.id,WF.rec.blob);item.receipt={local:true,rid:item.id,type:WF.rec.type}}catch{toast("לא הצלחנו לשמור את תמונת החשבונית במכשיר")}}
+  else if(!it.id&&it.receipt)item.receipt=it.receipt;
   if(addExp){
     const cat=autoCat(data.store)||(["electric","kitchen","tech","computer","fashion","sport"].includes(data.category)?"shop":data.category==="furniture"||data.category==="tools"?"home":data.category==="kids"?"kids":"other");
-    const e={id:uid(),amount:data.price,cat:S.cats.find(c=>c.id===cat)?cat:"other",merchant:data.store||name,note:name,date:data.date,method:"credit",ts:Date.now()};
+    const e={id:uid(),amount:data.price,cat:S.cats.find(c=>c.id===cat)?cat:"other",merchant:data.store||name,note:name,date:data.date,method:"credit",receipt:item.receipt,ts:Date.now()};
     S.expenses.push(e);item.expenseId=e.id;
   }
   save();closeSheet();wFilter="all";tab="warranty";render();
@@ -255,7 +257,7 @@ function openItem(id){
   const rows=[["חנות",i.store],["תאריך קנייה",wFmtD(s.bought)],["מחיר",i.price?fmt2(i.price)+" ₪":""],["סוג",c[2]+" "+c[1]],["מותג",i.brand],["דגם / מק״ט",i.model],["מספר סידורי",i.serial],["הערות",i.notes]].filter(r=>r[1]);
   const img=i.receipt&&i.receipt.local&&!String(i.receipt.type).includes("pdf");
   openSheet(`<div class="sheet-h"><h3 id="sheetTitle">${esc(i.name)}</h3>${xBtn}</div>
-   ${img?`<img class="wdetail-img" data-rid="${esc(i.id)}" alt="החשבונית">`:""}
+   ${img?`<img class="wdetail-img" data-rid="${esc(ridOf(i))}" alt="החשבונית">`:""}
    <div class="wticket"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><span class="wst wst-${s.key}">${esc(s.label)}</span>${s.retLeft!==null?`<span class="wst wst-ret">${s.retLeft===0?"היום אחרון להחזרה":`עוד ${s.retLeft} ימים להחזרה`}</span>`:""}</div>
     <div class="wbig">${s.end?(s.left>=0?`האחריות בתוקף עד ${esc(wFmtD(s.end))}`:`האחריות הסתיימה ב-${esc(wFmtD(s.end))}`):"לא נרשמה אחריות למוצר הזה"}</div>
     ${s.end?`<div class="wbar" style="margin-top:12px"><i style="width:${s.pct*100}%;background:${wBar(s.key)}"></i></div>`:""}</div>
@@ -268,9 +270,9 @@ function openItem(id){
   $("wEdit").onclick=()=>openItemForm(i,null);
   $("wArch").onclick=()=>{i.archived=!i.archived;save();closeSheet();render();toast(i.archived?"הועבר לארכיון":"חזר לרשימה")};
   $("wDel").onclick=()=>{const b=$("wDel");if(!b.dataset.sure){b.dataset.sure="1";b.textContent="ללחוץ שוב למחיקה";return}
-    S.items=S.items.filter(x=>x.id!==i.id);IDB.del(i.id);save();closeSheet();render();toast("המוצר נמחק מהכספת")};
-  if($("wOpenRec"))$("wOpenRec").onclick=async()=>{const u=await IDB.url(i.id);if(!u){toast("החשבונית לא נמצאה במכשיר");return}const a=document.createElement("a");a.href=u;a.target="_blank";a.rel="noopener";document.body.append(a);a.click();a.remove()};
-  if($("wAddRec")){$("wAddRec").onclick=()=>$("wRecIn").click();$("wRecIn").onchange=async e=>{const f=e.target.files[0];if(!f)return;const b=await shrinkImg(f);try{await IDB.put(i.id,b);i.receipt={local:true,type:b.type||f.type};save();toast("החשבונית נשמרה");openItem(i.id)}catch{toast("השמירה נכשלה")}}}
+    S.items=S.items.filter(x=>x.id!==i.id);if(!S.expenses.some(e=>e.receipt&&e.receipt.rid===ridOf(i)))IDB.del(ridOf(i));save();closeSheet();render();toast("המוצר נמחק מהכספת")};
+  if($("wOpenRec"))$("wOpenRec").onclick=async()=>{const u=await IDB.url(ridOf(i));if(!u){toast("החשבונית לא נמצאה במכשיר");return}const a=document.createElement("a");a.href=u;a.target="_blank";a.rel="noopener";document.body.append(a);a.click();a.remove()};
+  if($("wAddRec")){$("wAddRec").onclick=()=>$("wRecIn").click();$("wRecIn").onchange=async e=>{const f=e.target.files[0];if(!f)return;const b=await shrinkImg(f);try{await IDB.put(i.id,b);i.receipt={local:true,rid:i.id,type:b.type||f.type};save();toast("החשבונית נשמרה");openItem(i.id)}catch{toast("השמירה נכשלה")}}}
   if($("wHelp"))$("wHelp").onclick=()=>wHelp(i,s);
 }
 async function wHelp(i,s){
@@ -333,6 +335,6 @@ function openAiKey(){
 function offerWarranty(e){
   if(!e||e.amount<250||e.method==="cash")return false;
   if(!["shop","home","other","kids"].includes(e.cat))return false;
-  toast(`נרשמו ${fmt2(e.amount)} ₪. לשמור גם באחריות?`,"לשמור",()=>{openItemForm({name:"",store:e.merchant,date:e.date,price:e.amount,expenseId:e.id},null);WF.it.expenseId=e.id;const r=$("wExpRow");if(r)r.remove()});
+  toast(`נרשמו ${fmt2(e.amount)} ₪. לשמור גם באחריות?`,"לשמור",()=>{openItemForm({name:"",store:e.merchant,date:e.date,price:e.amount,expenseId:e.id,receipt:e.receipt},null);WF.it.expenseId=e.id;const r=$("wExpRow");if(r)r.remove()});
   return true;
 }
