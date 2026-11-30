@@ -42,7 +42,7 @@ function buildDemo(){
   let seed=42;const rnd=()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646};
   const pick=a=>a[Math.floor(rnd()*a.length)];const between=(a,b)=>Math.round((a+rnd()*(b-a))*10)/10;
   const s=blank();s.demoGen=today();s.demoNames={u1:"יובל",u2:"נועה"};s.budget=15500;s.theme=S.theme||"auto";
-  const bud={food:2600,eat:900,fun:700,shop:1200};s.cats.forEach(c=>{if(bud[c.id])c.budget=bud[c.id]});
+  const bud={food:4200,eat:900,fun:700,shop:1200};s.cats.forEach(c=>{if(bud[c.id])c.budget=bud[c.id]});
   const now=new Date();const start=new Date(now.getFullYear(),now.getMonth()-5,1);
   const monthsAgo=d=>(now.getFullYear()-d.getFullYear())*12+now.getMonth()-d.getMonth();
   const by=()=>rnd()<.55?"u1":"u2";
@@ -246,7 +246,10 @@ function detectSubs(){
     const l=g[k].list.sort((a,b)=>a.date.localeCompare(b.date));
     const byM={};l.forEach(e=>{const mk=e.date.slice(0,7);(byM[mk]=byM[mk]||[]).push(e)});
     const ms=Object.keys(byM);if(ms.length<3||ms.some(m=>byM[m].length>1))continue;
-    const amts=l.map(e=>e.amount);const mn=Math.min(...amts),mx=Math.max(...amts);if(mx>mn*1.3||mx>1500)continue;
+    // a subscription charges the same amount every month; at most one price change (old price, then new price)
+    const amts=l.map(e=>Math.round(e.amount*100));const distinct=[...new Set(amts)];
+    if(distinct.length>2||Math.max(...amts)>150000)continue;
+    if(distinct.length===2){const sw=amts.findIndex(a=>a!==amts[0]);if(amts.slice(sw).some(a=>a!==amts[sw]))continue;if(Math.max(...amts)>Math.min(...amts)*1.5)continue}
     const last=l[l.length-1],prev=l[l.length-2];
     out.push({k,m:g[k].m,amount:last.amount,day:parseD(last.date).getDate(),cat:last.cat,rise:prev&&last.amount>prev.amount*1.02?{from:prev.amount,to:last.amount}:null});
   }
