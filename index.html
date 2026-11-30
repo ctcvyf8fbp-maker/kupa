@@ -497,6 +497,7 @@ svg{display:block}
 <script>
 "use strict";
 /* ================= constants ================= */
+const APP_VERSION="5 · 30.11.2026";
 const DEMO=(()=>{try{if(new URLSearchParams(location.search).has("demo"))sessionStorage.setItem("kupa-demo","1");return sessionStorage.getItem("kupa-demo")==="1"}catch{return false}})();
 const KEY=DEMO?"kupa-demo-v1":"kupa-v2", OLDKEY="kupa-v1";
 const COLORS=["#3f9b6b","#e0703c","#3d7fd1","#8a5cd0","#d4487a","#c99a1c","#1f9d9d","#7a8299","#e05a5a","#5aa6e0","#b5651d","#6b9b2a"];
@@ -762,7 +763,7 @@ function settingsView(){
     <div class="btn-row"><button class="btn" data-act="csv">ייצוא לאקסל (CSV)</button><button class="btn" data-act="backup">גיבוי לקובץ</button><button class="btn" data-act="restore">שחזור מגיבוי</button></div>
     <button class="btn danger" data-act="wipe">מחיקת כל הנתונים</button>
   </div></section>
-  <p style="text-align:center;color:var(--muted);font-size:13px;margin:0">קופה קטנה · ${S.expenses.length} תנועות שמורות</p>`;
+  <p style="text-align:center;color:var(--muted);font-size:13px;margin:0">קופה קטנה · גרסה ${APP_VERSION} · ${S.expenses.length} תנועות שמורות</p>`;
 }
 
 /* ================= binding ================= */
@@ -1311,7 +1312,17 @@ async function openReceipt(rid,type,title){
 /* ================= boot ================= */
 if(DEMO)ensureDemo();
 applyTheme();if(DEMO||!Sync.saved())runRecurring();demoBanner();render();intake();if(!DEMO)Sync.start();Lock.init();maybeOnboard();
-if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+if("serviceWorker" in navigator&&location.protocol==="https:"){
+  // When a new version is published: pick it up right away instead of on the next visit.
+  const hadSW=!!navigator.serviceWorker.controller;let reloading=false;
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{
+    if(!hadSW||reloading)return;
+    if($("sheet").classList.contains("on"))toast("גרסה חדשה של האפליקציה מוכנה","רענון",()=>{reloading=true;location.reload()});
+    else{reloading=true;location.reload()}
+  });
+  navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{try{r.update()}catch{}}).catch(()=>{});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{})});
+}
 </script>
 </body>
 </html>
