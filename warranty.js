@@ -16,7 +16,7 @@ const IDB={
   get(id){return this.tx("readonly",s=>s.get(id))},
   del(id){this.urls.delete(id);return this.tx("readwrite",s=>s.delete(id)).catch(()=>{})},
   async keys(){try{return await this.tx("readonly",s=>s.getAllKeys())}catch{return[]}},
-  async url(id){if(this.urls.has(id))return this.urls.get(id);try{const b=await this.get(id);if(!b)return null;const u=URL.createObjectURL(b);this.urls.set(id,u);return u}catch{return null}}
+  async url(id){if(this.urls.has(id))return this.urls.get(id);try{let b=await this.get(id);if(!b&&typeof Sync!=="undefined"&&Sync.on)b=await Sync.fetchReceipt(id);if(!b)return null;const u=URL.createObjectURL(b);this.urls.set(id,u);return u}catch{return null}}
 };
 async function hydrateThumbs(root){
   for(const el of root.querySelectorAll("[data-rid]")){const u=await IDB.url(el.dataset.rid);if(u&&el.isConnected){if(el.tagName==="IMG")el.src=u;else el.innerHTML=`<img src="${u}" alt="">`}}
@@ -264,10 +264,11 @@ function openItem(id){
    <dl class="wkv">${rows.map(r=>`<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join("")}</dl>
    ${i.receipt&&i.receipt.local?`<button class="btn block" id="wOpenRec" style="margin-top:10px">פתיחת החשבונית${String(i.receipt.type).includes("pdf")?" (PDF)":""}</button>`:i.receipt?'<p class="howto" style="margin:10px 0 0">החשבונית שמורה במכשיר של מי שהוסיף את המוצר.</p>':`<button class="btn block" id="wAddRec" style="margin-top:10px">צירוף תמונה של החשבונית</button><input type="file" id="wRecIn" accept="image/*,application/pdf" hidden>`}
    <div id="wTips"></div>
-   <div class="btn-row" style="margin-top:12px">${AI.has()?`<button class="btn primary" id="wHelp">${s.key==="gone"?"מה אפשר לעשות עכשיו?":"איך מממשים את האחריות?"}</button>`:""}<button class="btn" id="wEdit">עריכה</button></div>
+   <div class="btn-row" style="margin-top:12px">${AI.has()?`<button class="btn primary" id="wHelp">${s.key==="gone"?"מה אפשר לעשות עכשיו?":"איך מממשים את האחריות?"}</button>`:""}<button class="btn" id="wEdit">עריכה</button>${s.end&&s.left>=0?'<button class="btn" id="wCal">תזכורת ביומן</button>':""}</div>
    <div class="btn-row" style="margin-top:8px"><button class="btn" id="wArch">${i.archived?"החזרה מהארכיון":"העברה לארכיון"}</button><button class="btn danger" id="wDel">מחיקה</button></div>`);
   hydrateThumbs($("sheet"));
   $("wEdit").onclick=()=>openItemForm(i,null);
+  if($("wCal"))$("wCal").onclick=()=>exportCalendar([i]);
   $("wArch").onclick=()=>{i.archived=!i.archived;save();closeSheet();render();toast(i.archived?"הועבר לארכיון":"חזר לרשימה")};
   $("wDel").onclick=()=>{const b=$("wDel");if(!b.dataset.sure){b.dataset.sure="1";b.textContent="ללחוץ שוב למחיקה";return}
     S.items=S.items.filter(x=>x.id!==i.id);if(!S.expenses.some(e=>e.receipt&&e.receipt.rid===ridOf(i)))IDB.del(ridOf(i));save();closeSheet();render();toast("המוצר נמחק מהכספת")};

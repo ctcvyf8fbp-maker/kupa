@@ -6,10 +6,10 @@ service cloud.firestore {
     match /households/{hid} {
       allow get, create, update: if request.auth != null;
       allow list, delete: if false;
-      // expenses and warranty items
+      // expenses, incomes, warranty items and receipt images
       match /{sub}/{docId} {
         allow read, write: if request.auth != null
-          && (sub == "expenses" || sub == "items")
+          && sub in ["expenses", "incomes", "items", "receipts"]
           && request.auth.uid in get(/databases/$(database)/documents/households/$(hid)).data.members;
       }
     }
