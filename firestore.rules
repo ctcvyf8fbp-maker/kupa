@@ -6,8 +6,10 @@ service cloud.firestore {
     match /households/{hid} {
       allow get, create, update: if request.auth != null;
       allow list, delete: if false;
-      match /expenses/{eid} {
+      // expenses and warranty items
+      match /{sub}/{docId} {
         allow read, write: if request.auth != null
+          && (sub == "expenses" || sub == "items")
           && request.auth.uid in get(/databases/$(database)/documents/households/$(hid)).data.members;
       }
     }
