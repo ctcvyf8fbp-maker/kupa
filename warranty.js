@@ -294,7 +294,7 @@ async function askVault(q){
   const words=q.replace(/[?!.,]/g," ").split(/\s+/).filter(w=>w.length>1&&!["מתי","קניתי","את","של","איפה","האם","יש","לי","כמה","עוד","על","מה"].includes(w));
   const local=items.filter(i=>words.some(w=>[i.name,i.brand,i.model,i.store,i.notes].join(" ").toLowerCase().includes(w.toLowerCase().replace(/^ה(?=.{3})/,""))));
   const showLocal=msg=>{txt.textContent=msg;its.innerHTML=local.map(wCard).join("");bindWarrantyList(its)};
-  if(!AI.has())return showLocal(local.length?`נמצאו ${local.length} מוצרים:`:"לא נמצא מוצר מתאים. נסו מילה אחרת.");
+  if(!AI.has())return showLocal(local.length?(local.length===1?"נמצא מוצר אחד:":`נמצאו ${local.length} מוצרים:`):"לא נמצא מוצר מתאים. נסו מילה אחרת.");
   if(!items.length){txt.textContent="הכספת עוד ריקה. אחרי שתוסיפו קניות אפשר לשאול עליהן כל שאלה.";return}
   txt.textContent="Claude מחפש בכספת…";
   const data=items.slice(0,400).map(i=>{const s=wStatus(i);return{id:i.id,name:i.name,brand:i.brand,model:i.model,store:i.store,date:i.date,price:i.price,warrantyEnds:s.end?iso(s.end):null,archived:!!i.archived,notes:i.notes}});
