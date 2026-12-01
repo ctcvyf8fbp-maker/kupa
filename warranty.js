@@ -120,7 +120,7 @@ function warrantyView(){
   const rank=s=>s.key==="soon"?0:s.key==="ok"?1:2;
   shown.sort((a,b)=>rank(a[1])-rank(b[1])||(a[1].left??1e9)-(b[1].left??1e9)||String(b[0].date).localeCompare(String(a[0].date)));
   const hero=`<section class="hero whero"><div class="eyebrow">איפה האחריות שלי?</div><h2 class="wtitle">What Did I Buy?</h2>
-    <form class="wask" id="wAsk" autocomplete="off"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/></svg><input id="wAskIn" placeholder="${AI.has()?"שאלו: מתי קניתי את מכונת הקפה?":"חיפוש: מכונת קפה, KSP, סמסונג…"}" aria-label="חיפוש בקניות" enterkeyhint="search"><button type="submit">${AI.has()?"שאלה":"חיפוש"}</button></form>
+    <form class="wask" id="wAsk" autocomplete="off"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/></svg><input id="wAskIn" placeholder="${AI.has()?"שאלו: מתי קניתי את מכונת הקפה?":"חיפוש: מכונת כביסה, מקרר, טלוויזיה…"}" aria-label="חיפוש בקניות" enterkeyhint="search"><button type="submit">${AI.has()?"שאלה":"חיפוש"}</button></form>
     <div class="hero-stats"><div><small>מוצרים</small><b class="num">${live.length}</b></div><div><small>באחריות עכשיו</small><b class="num">${active.length}</b></div><div><small>שווי מוגן</small><b class="num">${fmt(active.reduce((a,[i])=>a+(+i.price||0),0))} ₪</b></div></div></section>`;
   const add=`<div class="quick"><button class="pay" data-wact="scan"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg></div><span>צילום חשבונית<small>${AI.has()?"Claude ימלא את הפרטים":"שומרים את התמונה וממלאים פרטים"}</small></span></button>
     <button class="cash" data-wact="manual"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>ידנית</button></div>`;
@@ -292,7 +292,11 @@ async function askVault(q){
   const box=$("wAnswer"),txt=$("wAnsText"),its=$("wAnsItems");box.hidden=false;its.innerHTML="";
   const items=S.items||[];
   const words=q.replace(/[?!.,]/g," ").split(/\s+/).filter(w=>w.length>1&&!["מתי","קניתי","את","של","איפה","האם","יש","לי","כמה","עוד","על","מה"].includes(w));
-  const local=items.filter(i=>words.some(w=>[i.name,i.brand,i.model,i.store,i.notes].join(" ").toLowerCase().includes(w.toLowerCase().replace(/^ה(?=.{3})/,""))));
+  // products that match every word come first; if none does, any word will do
+  const hay=i=>[i.name,i.brand,i.model,i.store,i.notes].join(" ").toLowerCase();
+  const has=(i,w)=>hay(i).includes(w.toLowerCase().replace(/^ה(?=.{3})/,""));
+  const allWords=words.length?items.filter(i=>words.every(w=>has(i,w))):[];
+  const local=allWords.length?allWords:items.filter(i=>words.some(w=>has(i,w)));
   const showLocal=msg=>{txt.textContent=msg;its.innerHTML=local.map(wCard).join("");bindWarrantyList(its)};
   if(!AI.has())return showLocal(local.length?(local.length===1?"נמצא מוצר אחד:":`נמצאו ${local.length} מוצרים:`):"לא נמצא מוצר מתאים. נסו מילה אחרת.");
   if(!items.length){txt.textContent="הכספת עוד ריקה. אחרי שתוסיפו קניות אפשר לשאול עליהן כל שאלה.";return}
