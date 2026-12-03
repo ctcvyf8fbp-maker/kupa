@@ -180,9 +180,11 @@ const cardDot=c=>`<span class="carddot" style="--c:${esc(c.color||"#7a8299")}" a
 // an expense the user already typed by hand for the same purchase
 function manualMatch(t){
   const d=parseD(t.date),n=norm(t.merchant),amt=Math.abs(t.amount);
-  // a payment recorded by the Wallet automation names the business in English, so the same day and amount are enough
-  return S.expenses.find(e=>!e.sig&&!e.imported&&(e.method||"credit")==="credit"&&(!e.card||!t.card||e.card===t.card)&&Math.abs(e.amount-amt)<.02&&Math.abs((parseD(e.date)-d)/864e5)<=1
-    &&(e.src==="wallet"&&e.date===t.date||!e.merchant||!n||norm(e.merchant).includes(n.slice(0,4))||n.includes(norm(e.merchant).slice(0,4))))||null;
+  const days=e=>Math.abs((parseD(e.date)-d)/864e5);
+  // a payment recorded by the Wallet automation names the business in English, so the same day and amount are enough.
+  // A recurring expense (Netflix, the gym) is named by the user and charged around its day, so the amount within 3 days is enough
+  return S.expenses.find(e=>!e.sig&&!e.imported&&(e.method||"credit")==="credit"&&(!e.card||!t.card||e.card===t.card)&&Math.abs(e.amount-amt)<.02
+    &&(e.recur?days(e)<=3:days(e)<=1&&(e.src==="wallet"&&e.date===t.date||!e.merchant||!n||norm(e.merchant).includes(n.slice(0,4))||n.includes(norm(e.merchant).slice(0,4)))))||null;
 }
 function addCharge(t,ts=Date.now()){
   const amount=Math.abs(t.amount);
@@ -223,7 +225,7 @@ async function intakeSms(text,from=""){
     return;
   }
   const match=manualMatch(t);
-  if(match){if(t.card&&!match.card)match.card=t.card;match.sig=t.sig;save();render();toast(`החיוב כבר היה רשום${c?", ועכשיו הוא משויך ל"+c.name:""}`);return}
+  if(match){if(t.card&&!match.card)match.card=t.card;match.sig=t.sig;save();render();toast(`החיוב כבר ${match.recur?"רשום כהוצאה קבועה":"היה רשום"}${c?", ועכשיו הוא משויך ל"+c.name:""}`);return}
   const e=addCharge(t);done(e);
   toast(`נרשמו ${fmt2(e.inst?e.inst.total:e.amount)} ₪ · ${catOf(e.cat).icon} ${e.merchant||catOf(e.cat).name}`,"שינוי",()=>openAdd({edit:e.id}));
 }
@@ -244,7 +246,7 @@ async function previewCharges(msgs,from=""){
     const t={...p,amount:p.kind==="refund"?-amount:amount,orig:p.cur!=="ILS"&&rate?{amount:p.amount,cur:p.cur,rate}:undefined,date:p.date||today(),
       cardName:c?c.name:p.last4?`${issuerName(p.issuer)||"כרטיס"} ${p.last4}`:""};
     if(have[p.sig]>0){have[p.sig]--;t.dup=true}
-    else{const mm=manualMatch({...t,card:c?c.id:undefined});t.dup=!!mm;t.match=mm?mm.id:null}
+    else{const mm=manualMatch({...t,card:c?c.id:undefined});t.dup=!!mm;t.match=mm?mm.id:null;t.recurDup=!!(mm&&mm.recur)}
     if(p.cur!=="ILS"&&!rate){t.on=false;t.label="אין שער מטבע"}
     else if(p.kind==="atm"){t.on=false;t.label="משיכת מזומן"}
     else if(p.kind==="unknown"){t.on=false;t.label="לא בטוח שזה חיוב"}

@@ -67,23 +67,36 @@ function autoCat(merchant){
   const n=norm(merchant);if(!n)return null;
   if(S.learned[n]&&S.cats.find(c=>c.id===S.learned[n]))return S.learned[n];
   for(const k in S.learned){if(k.length>2&&(n.includes(k)||k.includes(n))&&S.cats.find(c=>c.id===S.learned[k]))return S.learned[k]}
-  const padded=" "+n+" ";
-  for(const c of S.cats){for(const kw of String(c.kw||"").split(",")){const k=norm(kw);if(k&&(k.length<=2?padded.includes(" "+k+" "):padded.includes(k)))return c.id}}
-  return null;
+  // the longest keyword wins, so "סופר פארם" beats "סופר" and "amazon" beats "ace"
+  const padded=" "+n+" ";let best=null,len=0;
+  for(const c of S.cats){for(const kw of String(c.kw||"").split(",")){const k=norm(kw);if(!k||k.length<=len)continue;
+    const whole=k.length<=2||k.length<=3&&/^[a-z&]+$/.test(k);
+    if(whole?padded.includes(" "+k+" "):padded.includes(k)){best=c.id;len=k.length}}}
+  return best;
 }
 
 /* recurring: generate entries due up to today */
+// a charge that already pays this month's recurring expense: a card message, a statement row or Apple Pay
+// name the business differently, so the amount and a date within 3 days are enough; a typed expense also needs the name
+function recurPaid(r,ds){
+  const d=parseD(ds),n=norm(r.name);
+  return S.expenses.find(e=>!e.recur&&!e.inst&&Math.abs(e.amount-r.amount)<.02&&Math.abs((parseD(e.date)-d)/864e5)<=3
+    &&(e.method||"credit")===(r.method||"credit")&&(!r.card||!e.card||r.card===e.card)
+    &&(e.sig||e.imported||e.src==="wallet"||!!n&&!!e.merchant&&(norm(e.merchant).includes(n.slice(0,4))||n.includes(norm(e.merchant).slice(0,4)))))||null;
+}
 function runRecurring(){
   const t=new Date();let added=0;
   S.recurring.forEach(r=>{
     r.done=r.done||[];
     let [y,m]=(r.start||mkey(t)).split("-").map(Number);
-    for(let i=0;i<36;i++){
+    if(!(y>1999)||!(m>=1&&m<=12))[y,m]=mkey(t).split("-").map(Number);
+    for(let i=0;i<1200;i++){
       const d=new Date(y,m-1,1);if(d>t)break;
       const k=mkey(d);
       const dim=new Date(y,m,0).getDate();const day=Math.min(r.day||1,dim);
       const ds=k+"-"+pad(day);
-      if(!r.done.includes(k)&&ds<=today()&&!S.expenses.some(x=>x.id==="r"+r.id+"_"+k)){
+      if(!r.done.includes(k)&&ds<=today()&&r.type!=="income"&&recurPaid(r,ds)){r.done.push(k);added++}
+      else if(!r.done.includes(k)&&ds<=today()&&!S.expenses.some(x=>x.id==="r"+r.id+"_"+k)){
         if(r.type==="income"){S.incomes=S.incomes||[];if(!S.incomes.some(x=>x.id==="r"+r.id+"_"+k))S.incomes.push({id:"r"+r.id+"_"+k,amount:r.amount,source:r.cat||"salary",name:r.name,date:ds,recur:r.id,by:r.by,ts:Date.now()});r.done.push(k);added++;continue}
         S.expenses.push({id:"r"+r.id+"_"+k,amount:r.amount,cat:r.cat,merchant:r.name,note:"הוצאה קבועה",date:ds,method:r.method||"credit",card:r.card||undefined,recur:r.id,by:r.by,ts:Date.now()});
         r.done.push(k);added++;
@@ -151,7 +164,11 @@ function homeView(){
   const total=sum(items);
   const dim=new Date(view.getFullYear(),view.getMonth()+1,0).getDate();
   const passed=isCur?now.getDate():dim;
-  const avg=total/passed;
+  // rent, subscriptions and installments are paid once a month, so only everyday spending is projected
+  const fixed=sum(items.filter(e=>e.recur||e.inst));
+  const avg=Math.max(0,total-fixed)/passed;
+  const due=isCur?sum(S.recurring.filter(r=>r.type!=="income"&&!(r.done||[]).includes(mkey(now)))):0;
+  const forecast=fixed+due+avg*dim;
   const todayTotal=isCur?sum(items.filter(e=>e.date===today())):0;
   let meter="";
   if(S.budget>0){
@@ -164,7 +181,7 @@ function homeView(){
   }else meter=`<button class="set-budget" data-act="budget"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>הגדרת תקציב חודשי</button>`;
   const hero=`<section class="hero"><div class="eyebrow">${isCur?"הוצאתי החודש":"הוצאות ב"+MONTHS[view.getMonth()]}</div>
     <div class="big num">${money(total)}</div>${meter}
-    <div class="hero-stats"><div><small>${isCur?"היום":"עסקאות"}</small><b class="num">${isCur?fmt(todayTotal)+" ₪":items.length}</b></div><div><small>ממוצע ליום</small><b class="num">${fmt(avg)} ₪</b></div><div><small>${isCur?"צפי לחודש":"הכי גדולה"}</small><b class="num">${isCur?fmt(avg*dim):fmt(Math.max(0,...items.map(e=>e.amount)))} ₪</b></div></div></section>`;
+    <div class="hero-stats"><div><small>${isCur?"היום":"עסקאות"}</small><b class="num">${isCur?fmt(todayTotal)+" ₪":items.length}</b></div><div><small>ממוצע ליום</small><b class="num">${fmt(avg)} ₪</b></div><div><small>${isCur?"צפי לחודש":"הכי גדולה"}</small><b class="num">${isCur?fmt(forecast):fmt(Math.max(0,...items.map(e=>e.amount)))} ₪</b></div></div></section>`;
 
   const quick=`<div class="quick"><button class="pay" data-act="pay"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/></svg></div><span>שילמתי עכשיו באשראי<small>סכום ושם העסק, והקטגוריה מזוהה לבד</small></span></button>
     <button class="cash" data-act="cash"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>מזומן</button></div>`;
@@ -331,11 +348,19 @@ const xBtn='<button class="x" data-close aria-label="סגירה"><svg width="16"
 
 /* ================= add / edit ================= */
 let F=null;
+// the whole purchase behind one installment row
+function instTotal(e){
+  if(+e.inst.total>0)return Math.round(e.inst.total*100)/100;
+  const g=S.expenses.filter(x=>x.inst&&x.inst.g===e.inst.g);
+  return Math.round((g.length===+e.inst.n?sum(g):e.amount*e.inst.n)*100)/100;
+}
+// how a total is split into installments: the first payment takes the rounding
+function instSplit(total,n){const per=Math.floor(total/n*100)/100;return{per,first:Math.round((total-per*(n-1))*100)/100}}
 function openAdd({edit,prefill,method}={}){
   const e=edit?S.expenses.find(x=>x.id===edit):null;
   const base=e||prefill;
   F={id:e?e.id:null,
-     amount:e?String(e.inst?Math.round(e.amount*e.inst.n*100)/100:e.amount):prefill?String(prefill.amount):"",
+     amount:e?String(e.inst?instTotal(e):e.amount):prefill?String(prefill.amount):"",
      merchant:base?base.merchant||"":"",
      cat:base?base.cat:null, catAuto:false, catTouched:!!base,
      method:method||(base&&base.method)||"credit",
@@ -344,7 +369,7 @@ function openAdd({edit,prefill,method}={}){
      date:e?e.date:today(), note:e&&e.note!=="הוצאה קבועה"?e.note||"":"",
      group:e&&e.inst?e.inst.g:null, recur:e?e.recur:null,
      rec:e&&e.receipt?{...e.receipt,existing:true}:null};
-  if(e&&e.inst)F.date=addMonths(e.date,-(e.inst.i-1));
+  if(e&&e.inst){const first=S.expenses.find(x=>x.inst&&x.inst.g===e.inst.g&&+x.inst.i===1);F.date=first?first.date:addMonths(e.date,-(e.inst.i-1))}
   const methodsHTML=METHODS.map(m=>`<button type="button" data-m="${m.id}">${m.name}</button>`).join("");
   openSheet(`<div class="sheet-h"><h3 id="sheetTitle">${e?"עריכת הוצאה":method==="credit"?"תשלום באשראי":method==="cash"?"תשלום במזומן":"הוצאה חדשה"}</h3>${xBtn}</div>
    <div class="amount-disp num" aria-live="polite"><span class="cur">₪</span><span class="val" id="aVal"></span><span class="caret"></span></div>
@@ -396,7 +421,8 @@ function drawAmount(){
   const el=$("aVal");if(!el)return;
   const a=F.amount;const n=parseFloat(a)||0;
   if(!a){el.textContent="0";el.classList.add("zero")}else{const [i,d]=a.split(".");el.textContent=Number(i||0).toLocaleString("he-IL")+(d!==undefined?"."+d:"");el.classList.remove("zero")}
-  $("instNote").textContent=F.method==="credit"&&F.inst>1&&n?`${F.inst} תשלומים של ${fmt2(n/F.inst)} ₪ בחודש`:"";
+  const it=F.method==="credit"&&F.inst>1&&n?instSplit(effectiveTotal()||n,F.inst):null;
+  $("instNote").textContent=!it?"":it.first===it.per?`${F.inst} תשלומים של ${fmt2(it.per)} ₪ בחודש`:`תשלום ראשון של ${fmt2(it.first)} ₪, ואחריו ${F.inst-1} תשלומים של ${fmt2(it.per)} ₪`;
   const ok=n>0;$("fSave").disabled=!ok;
   $("fSave").textContent=ok?`שמירה · ${fmt2(n)} ₪`:"שמירה";
   afterDrawAmount();
@@ -436,7 +462,7 @@ function saveForm(){
   const keep=old?{sig:old.sig,src:old.src,imported:old.imported}:{};
   for(const k in keep)if(keep[k]===undefined)delete keep[k];
   if(n>1){
-    const g=F.group||uid();const per=Math.floor(total/n*100)/100;const first=Math.round((total-per*(n-1))*100)/100;
+    const g=F.group||uid();const {per,first}=instSplit(total,n);
     for(let i=1;i<=n;i++)S.expenses.push({id:uid(),amount:i===1?first:per,cat,merchant,note:F.note.trim(),date:addMonths(F.date,i-1),method:"credit",card,inst:{g,i,n,total},receipt,orig,ts:ts+i,...(i===1?keep:{})});
   }else S.expenses.push({id:old&&!old.inst?old.id:uid(),amount:total,cat,merchant,note:F.note.trim(),date:F.date||today(),method:F.method,card,recur:F.recur||undefined,receipt,orig,by:old?old.by:undefined,ts:old?old.ts:ts,...keep});
   save();closeSheet();
@@ -510,6 +536,7 @@ function openCatEdit(id,after){
 }
 
 /* ================= recurring ================= */
+const dayOpts=()=>Array.from({length:31},(_,i)=>`<option value="${i+1}">${i+1} לחודש</option>`).join("");
 function openRecurring(){
   openSheet(`<div class="sheet-h"><h3 id="sheetTitle">הוצאות קבועות</h3>${xBtn}</div>
   <p style="color:var(--muted);font-size:14px;margin:4px 0 8px">הוצאות שחוזרות כל חודש, כמו שכירות, מנוי לחדר כושר, ספוטיפיי או ועד בית. בכל חודש הן נרשמות לבד בתאריך שבחרת.</p>
@@ -523,7 +550,7 @@ function openRecEdit(id){
   openSheet(`<div class="sheet-h"><h3 id="sheetTitle">${r?"עריכת הוצאה קבועה":"הוצאה קבועה חדשה"}</h3>${xBtn}</div>
    <label class="label" for="rName">מה זה?</label><label class="field" style="margin-top:6px"><input id="rName" maxlength="40" placeholder="למשל: שכירות"></label>
    <label class="label" for="rAmt">סכום חודשי</label><label class="field" style="margin-top:6px"><span style="color:var(--muted)">₪</span><input id="rAmt" inputmode="decimal" placeholder="0"></label>
-   <div class="opts"><label class="field"><span style="color:var(--muted);font-size:14px;white-space:nowrap">בכל</span><select id="rDay">${Array.from({length:28},(_,i)=>`<option value="${i+1}">${i+1} לחודש</option>`).join("")}</select></label>
+   <div class="opts"><label class="field"><span style="color:var(--muted);font-size:14px;white-space:nowrap">בכל</span><select id="rDay">${dayOpts()}</select></label>
    <label class="field"><select id="rCat">${S.cats.map(c=>`<option value="${esc(c.id)}">${esc(c.icon)} ${esc(c.name)}</option>`).join("")}</select></label></div>
    <div class="opts"><div class="seg" id="rMethod">${METHODS.map(m=>`<button type="button" data-m="${m.id}">${m.name}</button>`).join("")}</div></div>
    <button class="save" id="rSave">שמירה</button>
@@ -531,7 +558,7 @@ function openRecEdit(id){
   let method=r?r.method||"credit":"credit";
   const dm=()=>$("rMethod").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.m===method)));
   $("rMethod").querySelectorAll("button").forEach(b=>b.onclick=()=>{method=b.dataset.m;dm()});dm();
-  $("rName").value=r?r.name:"";$("rAmt").value=r?r.amount:"";$("rDay").value=r?r.day:Math.min(new Date().getDate(),28);
+  $("rName").value=r?r.name:"";$("rAmt").value=r?r.amount:"";$("rDay").value=r?r.day:new Date().getDate();
   $("rName").oninput=()=>{if(!r){const c=autoCat($("rName").value);if(c)$("rCat").value=c}};
   $("rCat").value=r?r.cat:"home";
   $("rSave").onclick=()=>{

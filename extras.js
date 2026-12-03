@@ -213,8 +213,29 @@ function openIncomes(){
    ${rec.length?`<span class="label">הכנסות קבועות (נרשמות לבד כל חודש)</span><div class="manage">${rec.map(r=>`<button class="row" data-increc="${esc(r.id)}" style="--c:var(--good)"><div class="cicon">🔁</div><div class="what"><b>${esc(r.name)}</b><small>ב-${r.day} לכל חודש</small></div><div class="amt num">${fmt2(r.amount)} ₪</div></button>`).join("")}</div>`:""}
    <button class="save" id="incNew">+ הכנסה חדשה</button>`);
   $("sheet").querySelectorAll("[data-inc]").forEach(b=>b.onclick=()=>openIncomeForm(S.incomes.find(x=>x.id===b.dataset.inc)));
-  $("sheet").querySelectorAll("[data-increc]").forEach(b=>b.onclick=()=>{const r=S.recurring.find(x=>x.id===b.dataset.increc);openConfirm(`להפסיק את „${r.name}”?`,"ההכנסה לא תירשם יותר אוטומטית. מה שכבר נרשם נשאר.","הפסקה",()=>{S.recurring=S.recurring.filter(x=>x!==r);save();render();toast("ההכנסה הקבועה הופסקה")})});
+  $("sheet").querySelectorAll("[data-increc]").forEach(b=>b.onclick=()=>openIncRec(S.recurring.find(x=>x.id===b.dataset.increc)));
   $("incNew").onclick=()=>openIncomeForm(null);
+}
+// a salary that changed: edit it instead of stopping it and starting a new one
+function openIncRec(r){
+  if(!r)return;let src=r.cat||"salary";
+  openSheet(`<div class="sheet-h"><h3 id="sheetTitle">עריכת הכנסה קבועה</h3>${xBtn}</div>
+   <label class="field"><span style="font-family:var(--display);font-size:20px;color:var(--muted)">₪</span><input id="irAmt" inputmode="decimal" placeholder="0" aria-label="סכום חודשי" style="font-family:var(--display);font-size:22px;font-weight:600"></label>
+   <div class="opts"><div class="seg" id="irSrc">${INC_SRC.map(([k,l])=>`<button type="button" data-s="${k}">${l}</button>`).join("")}</div></div>
+   <label class="field"><input id="irName" maxlength="50" placeholder="תיאור" aria-label="תיאור"></label>
+   <div class="opts"><label class="field"><span style="color:var(--muted);font-size:14px;white-space:nowrap">בכל</span><select id="irDay" aria-label="יום בחודש">${dayOpts()}</select></label></div>
+   <p class="hint" style="margin:0">השינוי יחול מהפעם הבאה שההכנסה נרשמת. מה שכבר נרשם לא משתנה.</p>
+   <button class="save" id="irSave">שמירה</button>
+   <div class="del-row"><button class="btn danger" id="irDel">הפסקת ההכנסה הקבועה</button></div>`);
+  const ds=()=>$("irSrc").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.s===src)));
+  $("irSrc").querySelectorAll("button").forEach(b=>b.onclick=()=>{src=b.dataset.s;ds()});ds();
+  $("irAmt").value=r.amount;$("irName").value=r.name||"";$("irDay").value=r.day||1;
+  $("irSave").onclick=()=>{
+    const amount=Math.round((parseFloat(String($("irAmt").value).replace(/[^\d.]/g,""))||0)*100)/100;if(!amount){toast("צריך להקליד סכום");return}
+    Object.assign(r,{amount,cat:src,name:$("irName").value.trim()||incOf(src)[1],day:+$("irDay").value||1});
+    save();runRecurring();render();openIncomes();toast("ההכנסה הקבועה עודכנה");
+  };
+  $("irDel").onclick=()=>openConfirm(`להפסיק את „${r.name}”?`,"ההכנסה לא תירשם יותר אוטומטית. מה שכבר נרשם נשאר.","הפסקה",()=>{S.recurring=S.recurring.filter(x=>x!==r);save();render();openIncomes();toast("ההכנסה הקבועה הופסקה")});
 }
 function openIncomeForm(x){
   let src=x?x.source:"salary";
@@ -237,7 +258,7 @@ function openIncomeForm(x){
     if(x)Object.assign(x,{amount,source:src,name,date});
     else{
       const me=(typeof Sync!=="undefined"&&Sync.on)?Sync.uid:undefined;
-      if($("incRec")&&$("incRec").checked){const r={id:"ri"+uid(),type:"income",name:name||incOf(src)[1],amount,day:Math.min(parseD(date).getDate(),28),cat:src,method:"transfer",start:date.slice(0,7),done:[],by:me};S.recurring.push(r);runRecurring()}
+      if($("incRec")&&$("incRec").checked){const r={id:"ri"+uid(),type:"income",name:name||incOf(src)[1],amount,day:parseD(date).getDate(),cat:src,method:"transfer",start:date.slice(0,7),done:[],by:me};S.recurring.push(r);runRecurring()}
       else S.incomes.push({id:"i"+uid(),amount,source:src,name,date,by:me,ts:Date.now()});
     }
     save();render();openIncomes();toast(x?"ההכנסה עודכנה":`נרשמה הכנסה של ${fmt2(amount)} ₪`);
@@ -334,7 +355,7 @@ function subsCard(){
 function subToRecurring(k){
   const s=detectSubs().find(x=>x.k===k);if(!s)return;
   const t=new Date();
-  S.recurring.push({id:uid(),name:s.m,amount:s.amount,day:Math.min(s.day,28),cat:s.cat,method:"credit",start:mkey(new Date(t.getFullYear(),t.getMonth()+(s.day<=t.getDate()?1:0),1)),done:[]});
+  S.recurring.push({id:uid(),name:s.m,amount:s.amount,day:s.day,cat:s.cat,method:"credit",start:mkey(new Date(t.getFullYear(),t.getMonth()+(s.day<=t.getDate()?1:0),1)),done:[]});
   save();render();toast(`${s.m} נוסף להוצאות הקבועות`);
 }
 
@@ -437,8 +458,9 @@ function findCols(row){
   const date=idx(/תאריך (ה)?עסקה|^תאריך$|תאריך רכישה/);
   const mer=idx(/שם בית (ה)?עסק|בית עסק|שם העסק|תיאור|פרטים/);
   let amt=idx(/סכום (ה)?חיוב|חיוב בש"?ח|סכום לחיוב/);if(amt<0)amt=idx(/^סכום$|סכום (ה)?עסקה|סכום בש"?ח/);
-  const note=idx(/הערות|פירוט נוסף|סוג עסקה/);
-  return date>=0&&mer>=0&&amt>=0?{date,mer,amt,note}:null;
+  // "סוג עסקה" often comes first and only says "תשלומים", so every note column is read
+  const notes=cells.map((c,i)=>/הערות|פירוט נוסף|סוג עסקה/.test(c)?i:-1).filter(i=>i>=0);
+  return date>=0&&mer>=0&&amt>=0?{date,mer,amt,notes}:null;
 }
 function parseStatement(rows,XL){
   const out=[];let cols=null;
@@ -448,13 +470,25 @@ function parseStatement(rows,XL){
     if(!cols)continue;
     const date=parseAnyDate(r[cols.date],XL);const merchant=String(r[cols.mer]||"").trim();const amount=parseMoney(r[cols.amt]);
     if(!date||!merchant||amount===null||/סה"?כ|סך הכל/.test(merchant))continue;
-    out.push({date,merchant,amount:Math.round(amount*100)/100,note:cols.note>=0?String(r[cols.note]||"").trim():""});
+    // "תשלום 3 מתוך 10" keeps the purchase date, so payment 3 is filed two months later, like the app files its own installments
+    const inst=cols.notes.map(i=>String(r[i]||"").match(INST_RE)).find(Boolean);
+    const k=inst?+inst[1]:1;
+    out.push({date:k>1&&k<=+inst[2]&&k<=120?addMonths(date,k-1):date,merchant,amount:Math.round(amount*100)/100,note:inst?inst[0].replace(/\s+/g," "):""});
   }
   return out;
 }
-function isDup(t){
+const INST_RE=/תשלום\s*(\d+)\s*(?:מתוך|מ-)\s*(\d+)/;
+// an expense that is already recorded for this statement row
+function dupOf(t){
   const d=parseD(t.date);const n=norm(t.merchant);
-  return S.expenses.some(e=>Math.abs(e.amount-t.amount)<.02&&Math.abs((parseD(e.date)-d)/864e5)<=3&&(!e.merchant||!n||norm(e.merchant).includes(n.slice(0,4))||n.includes(norm(e.merchant).slice(0,4))));
+  return S.expenses.find(e=>{
+    if(Math.abs(e.amount-t.amount)>=.02)return false;
+    const days=Math.abs((parseD(e.date)-d)/864e5);
+    // a recurring expense and an Apple Pay payment name the business differently from the statement
+    if(e.recur&&(e.method||"credit")==="credit")return days<=3;
+    if(e.src==="wallet")return days<=1;
+    return days<=3&&(!e.merchant||!n||norm(e.merchant).includes(n.slice(0,4))||n.includes(norm(e.merchant).slice(0,4)));
+  })||null;
 }
 function openImport(){
   openSheet(`<div class="sheet-h"><h3 id="sheetTitle">ייבוא דף פירוט אשראי</h3>${xBtn}</div>
@@ -484,17 +518,17 @@ async function readStatement(file){
 }
 // opt (used by charge messages): title, note, add(t,ts) to record one row, after(list) once all rows are recorded
 function previewImport(tx,opt={}){
-  const list=tx.map((t,i)=>({...t,i,dup:t.dup!==undefined?t.dup:isDup(t),refund:t.amount<0,cat:autoCat(t.merchant)||"other"}));
+  const list=tx.map((t,i)=>{const m=t.dup!==undefined?null:dupOf(t);return{...t,i,dup:t.dup!==undefined?t.dup:!!m,recurDup:t.recurDup||!!(m&&m.recur),refund:t.amount<0,cat:autoCat(t.merchant)||"other"}});
   list.forEach(t=>t.on=t.on!==undefined&&!t.dup?t.on:!t.dup&&!t.refund&&t.amount>0);
   const draw=()=>{
     const on=list.filter(t=>t.on);
     openSheet(`<div class="sheet-h"><h3 id="sheetTitle">${esc(opt.title||(list.length===1?"נמצאה עסקה אחת":`נמצאו ${list.length} עסקאות`))}</h3>${xBtn}</div>
      <p class="hint" style="margin:0 0 8px">${esc(opt.note||"")}${list.filter(t=>t.dup).length?`${list.filter(t=>t.dup).length} כבר רשומות אצלכם ולא יובאו שוב. `:""}${list.filter(t=>t.refund).length?`${list.filter(t=>t.refund).length} זיכויים לא יובאו. `:""}אפשר לבטל סימון של עסקאות שלא רוצים.</p>
-     <div class="imp-list">${list.map(t=>{const c=catOf(t.cat);return `<label class="imp-row${t.dup||t.refund?" off":""}"><input type="checkbox" data-imp="${t.i}" ${t.on?"checked":""}><span class="cicon" style="--c:${esc(c.color)};width:30px;height:30px;font-size:15px">${esc(c.icon)}</span><span class="imp-what"><b>${esc(t.merchant||c.name)}</b><small>${parseD(t.date).getDate()}/${parseD(t.date).getMonth()+1} · ${esc(c.name)}${t.cardName?" · "+esc(t.cardName):""}${t.dup?" · כבר רשום":""}${t.refund?" · זיכוי":""}${t.label?" · "+esc(t.label):""}</small></span><span class="num imp-amt">${fmt2(t.amount)} ₪</span></label>`}).join("")}</div>
+     <div class="imp-list">${list.map(t=>{const c=catOf(t.cat);return `<label class="imp-row${t.dup||t.refund?" off":""}"><input type="checkbox" data-imp="${t.i}" ${t.on?"checked":""}><span class="cicon" style="--c:${esc(c.color)};width:30px;height:30px;font-size:15px">${esc(c.icon)}</span><span class="imp-what"><b>${esc(t.merchant||c.name)}</b><small>${parseD(t.date).getDate()}/${parseD(t.date).getMonth()+1} · ${esc(c.name)}${t.cardName?" · "+esc(t.cardName):""}${t.dup?(t.recurDup?" · כבר רשום כהוצאה קבועה":" · כבר רשום"):""}${t.refund?" · זיכוי":""}${t.label?" · "+esc(t.label):""}</small></span><span class="num imp-amt">${fmt2(t.amount)} ₪</span></label>`}).join("")}</div>
      <button class="save" id="impGo" ${on.length?"":"disabled"}>${on.length===1?"ייבוא עסקה אחת":"ייבוא "+on.length+" עסקאות"} · ${fmt(on.reduce((a,t)=>a+t.amount,0))} ₪</button>`);
     $("sheet").querySelectorAll("[data-imp]").forEach(b=>b.onchange=()=>{list[+b.dataset.imp].on=b.checked;const n=list.filter(t=>t.on);$("impGo").disabled=!n.length;$("impGo").textContent=`${n.length===1?"ייבוא עסקה אחת":"ייבוא "+n.length+" עסקאות"} · ${fmt(n.reduce((a,t)=>a+t.amount,0))} ₪`});
     $("impGo").onclick=()=>{const n=list.filter(t=>t.on);const ts=Date.now();
-      n.forEach((t,k)=>opt.add?opt.add(t,ts+k):S.expenses.push({id:uid(),amount:t.amount,cat:t.cat,merchant:t.merchant,note:/תשלום\s*\d+\s*(מתוך|מ-)\s*\d+/.test(t.note)?t.note:"",date:t.date,method:"credit",imported:true,ts:ts+k}));
+      n.forEach((t,k)=>opt.add?opt.add(t,ts+k):S.expenses.push({id:uid(),amount:t.amount,cat:t.cat,merchant:t.merchant,note:INST_RE.test(t.note||"")?t.note:"",date:t.date,method:"credit",imported:true,ts:ts+k}));
       if(opt.after)opt.after(list);
       save();closeSheet();const last=n.map(t=>t.date).sort().pop();if(last){const d=parseD(last);view=new Date(d.getFullYear(),d.getMonth(),1)}tab="history";render();toast(n.length===1?"יובאה עסקה אחת":`יובאו ${n.length} עסקאות`)};
   };
