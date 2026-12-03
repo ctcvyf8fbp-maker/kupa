@@ -97,6 +97,10 @@ function buildDemo(){
   const draw=(rid,store,lines)=>{try{const c=document.createElement("canvas");c.width=520;c.height=760;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,520,760);x.direction="rtl";x.textAlign="center";x.fillStyle="#111";x.font="bold 34px sans-serif";x.fillText(store,260,70);x.font="20px sans-serif";x.fillStyle="#666";x.fillText("קבלה לדוגמה",260,105);x.fillText(new Date().toLocaleDateString("he-IL"),260,135);x.strokeStyle="#bbb";x.setLineDash([6,6]);x.beginPath();x.moveTo(30,160);x.lineTo(490,160);x.stroke();x.textAlign="right";x.fillStyle="#111";x.font="24px sans-serif";let y=205,t=0;lines.forEach(([n,p])=>{x.fillText(n,480,y);x.textAlign="left";x.fillText(p.toFixed(2),40,y);x.textAlign="right";y+=44;t+=p});x.beginPath();x.moveTo(30,y);x.lineTo(490,y);x.stroke();x.font="bold 30px sans-serif";x.fillText('סה"כ לתשלום',480,y+50);x.textAlign="left";x.fillText(t.toFixed(2)+" ₪",40,y+50);c.toBlob(b=>b&&IDB.put(rid,b),"image/jpeg",.85)}catch{}};
   draw("demo_ksp","KSP",[["אוזניות Sony WH-1000XM5",1290]]);
   draw("demo_ikea","איקאה",[["מדף KALLAX",289],["מנורת שולחן",149],["סט מצעים",202]]);
+  // three cards, so the demo shows charges by card
+  s.cards=[{id:"cd1",last4:"4821",issuer:"isracard",name:"ישראכרט של יובל",color:CARD_COLORS[0]},{id:"cd2",last4:"9034",issuer:"max",name:"מקס של נועה",color:CARD_COLORS[1]},{id:"cd3",last4:"1175",issuer:"cal",name:"כאל משותף",color:CARD_COLORS[2]}];
+  s.expenses.forEach(e=>{if((e.method||"credit")==="credit")e.card=e.cat==="home"||e.inst?"cd3":e.by==="u2"?"cd2":"cd1"});
+  s.recurring.forEach(r=>{if(r.method==="credit"&&r.type!=="income")r.card=r.cat==="home"?"cd3":r.by==="u2"?"cd2":"cd1"});
   draw("demo_shufersal","שופרסל דיל",[["חלב 3% 1 ל'",6.9],["לחם אחיד",8.5],["ביצים L",14.9],["עוף שלם",54.9],["ירקות ופירות",87.4],["מוצרי ניקיון",62],["קפה ופינוקים",178]]);
   return s;
 }
@@ -436,19 +440,21 @@ async function readStatement(file){
     previewImport(tx);
   }catch(e){toast("לא הצלחנו לקרוא את הקובץ")}
 }
-function previewImport(tx){
-  const list=tx.map((t,i)=>({...t,i,dup:isDup(t),refund:t.amount<0,cat:autoCat(t.merchant)||"other"}));
-  list.forEach(t=>t.on=!t.dup&&!t.refund&&t.amount>0);
+// opt (used by charge messages): title, note, add(t,ts) to record one row, after(list) once all rows are recorded
+function previewImport(tx,opt={}){
+  const list=tx.map((t,i)=>({...t,i,dup:t.dup!==undefined?t.dup:isDup(t),refund:t.amount<0,cat:autoCat(t.merchant)||"other"}));
+  list.forEach(t=>t.on=t.on!==undefined&&!t.dup?t.on:!t.dup&&!t.refund&&t.amount>0);
   const draw=()=>{
     const on=list.filter(t=>t.on);
-    openSheet(`<div class="sheet-h"><h3 id="sheetTitle">נמצאו ${list.length} עסקאות</h3>${xBtn}</div>
-     <p class="hint" style="margin:0 0 8px">${list.filter(t=>t.dup).length?`${list.filter(t=>t.dup).length} כבר רשומות אצלכם ולא יובאו שוב. `:""}${list.filter(t=>t.refund).length?`${list.filter(t=>t.refund).length} זיכויים לא יובאו. `:""}אפשר לבטל סימון של עסקאות שלא רוצים.</p>
-     <div class="imp-list">${list.map(t=>{const c=catOf(t.cat);return `<label class="imp-row${t.dup||t.refund?" off":""}"><input type="checkbox" data-imp="${t.i}" ${t.on?"checked":""}><span class="cicon" style="--c:${esc(c.color)};width:30px;height:30px;font-size:15px">${esc(c.icon)}</span><span class="imp-what"><b>${esc(t.merchant)}</b><small>${parseD(t.date).getDate()}/${parseD(t.date).getMonth()+1} · ${esc(c.name)}${t.dup?" · כבר רשום":""}${t.refund?" · זיכוי":""}</small></span><span class="num imp-amt">${fmt2(t.amount)} ₪</span></label>`}).join("")}</div>
+    openSheet(`<div class="sheet-h"><h3 id="sheetTitle">${esc(opt.title||(list.length===1?"נמצאה עסקה אחת":`נמצאו ${list.length} עסקאות`))}</h3>${xBtn}</div>
+     <p class="hint" style="margin:0 0 8px">${esc(opt.note||"")}${list.filter(t=>t.dup).length?`${list.filter(t=>t.dup).length} כבר רשומות אצלכם ולא יובאו שוב. `:""}${list.filter(t=>t.refund).length?`${list.filter(t=>t.refund).length} זיכויים לא יובאו. `:""}אפשר לבטל סימון של עסקאות שלא רוצים.</p>
+     <div class="imp-list">${list.map(t=>{const c=catOf(t.cat);return `<label class="imp-row${t.dup||t.refund?" off":""}"><input type="checkbox" data-imp="${t.i}" ${t.on?"checked":""}><span class="cicon" style="--c:${esc(c.color)};width:30px;height:30px;font-size:15px">${esc(c.icon)}</span><span class="imp-what"><b>${esc(t.merchant||c.name)}</b><small>${parseD(t.date).getDate()}/${parseD(t.date).getMonth()+1} · ${esc(c.name)}${t.cardName?" · "+esc(t.cardName):""}${t.dup?" · כבר רשום":""}${t.refund?" · זיכוי":""}${t.label?" · "+esc(t.label):""}</small></span><span class="num imp-amt">${fmt2(t.amount)} ₪</span></label>`}).join("")}</div>
      <button class="save" id="impGo" ${on.length?"":"disabled"}>${on.length===1?"ייבוא עסקה אחת":"ייבוא "+on.length+" עסקאות"} · ${fmt(on.reduce((a,t)=>a+t.amount,0))} ₪</button>`);
     $("sheet").querySelectorAll("[data-imp]").forEach(b=>b.onchange=()=>{list[+b.dataset.imp].on=b.checked;const n=list.filter(t=>t.on);$("impGo").disabled=!n.length;$("impGo").textContent=`${n.length===1?"ייבוא עסקה אחת":"ייבוא "+n.length+" עסקאות"} · ${fmt(n.reduce((a,t)=>a+t.amount,0))} ₪`});
     $("impGo").onclick=()=>{const n=list.filter(t=>t.on);const ts=Date.now();
-      n.forEach((t,k)=>S.expenses.push({id:uid(),amount:t.amount,cat:t.cat,merchant:t.merchant,note:/תשלום\s*\d+\s*(מתוך|מ-)\s*\d+/.test(t.note)?t.note:"",date:t.date,method:"credit",imported:true,ts:ts+k}));
-      save();closeSheet();const last=n.map(t=>t.date).sort().pop();if(last){const d=parseD(last);view=new Date(d.getFullYear(),d.getMonth(),1)}tab="history";render();toast(`יובאו ${n.length} עסקאות`)};
+      n.forEach((t,k)=>opt.add?opt.add(t,ts+k):S.expenses.push({id:uid(),amount:t.amount,cat:t.cat,merchant:t.merchant,note:/תשלום\s*\d+\s*(מתוך|מ-)\s*\d+/.test(t.note)?t.note:"",date:t.date,method:"credit",imported:true,ts:ts+k}));
+      if(opt.after)opt.after(list);
+      save();closeSheet();const last=n.map(t=>t.date).sort().pop();if(last){const d=parseD(last);view=new Date(d.getFullYear(),d.getMonth(),1)}tab="history";render();toast(n.length===1?"יובאה עסקה אחת":`יובאו ${n.length} עסקאות`)};
   };
   draw();
 }

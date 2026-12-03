@@ -181,6 +181,24 @@ svg{display:block}
 .mlist span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mlist em{font-style:normal;color:var(--muted);font-size:13px;margin-inline-start:6px}
 
+/* cards: a small tinted tag with the last 4 digits */
+.cardchip{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:24px;padding:0 6px;border-radius:6px;background:color-mix(in srgb,var(--c) 16%,var(--surface));border-inline-start:3px solid var(--c);color:var(--fg);font-size:11.5px;font-weight:700;letter-spacing:.3px;direction:ltr;font-family:var(--display);line-height:1}
+.set-item .si.cardsi{width:auto;background:none}
+.carddot{flex:none;display:inline-block;width:14px;height:10px;border-radius:3px;background:var(--c);margin-inline-end:7px;vertical-align:0}
+.fchip.fcard{display:inline-flex;align-items:center}
+.fchip.fcard[aria-pressed="true"] .carddot{box-shadow:0 0 0 1.5px var(--bg)}
+.cardpick .carddot{margin:0}
+.cardpick{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-top:10px;padding:2px}
+.cardpick[hidden]{display:none}
+.cardpick button{flex:none;display:flex;align-items:center;gap:8px;padding:6px 12px 6px 8px;border-radius:12px;background:var(--sunk);font-size:14px;border:1.5px solid transparent}
+.cardpick button[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
+.smsbox{display:block;width:100%;min-height:150px;margin-top:12px;background:var(--sunk);border:1.5px solid transparent;border-radius:14px;padding:12px 14px;outline:none;resize:vertical;line-height:1.55;font-size:15px}
+.smsbox:focus{border-color:var(--accent)}
+.smsbox+.btn-row{margin-top:10px}
+.howsteps{margin-top:14px}
+.howh{margin:8px 0 0;font-size:15px;font-weight:700;color:var(--fg)}
+.howtip{background:var(--accent-soft);color:var(--fg);border-radius:12px;padding:10px 12px}
+
 /* history filters */
 .search{display:flex;align-items:center;gap:8px;background:var(--surface);border-radius:14px;padding:0 14px;box-shadow:var(--shadow)}
 .search input{flex:1;min-width:0;border:0;background:none;padding:12px 0;outline:none}
@@ -500,6 +518,7 @@ a.set-item{color:inherit;text-decoration:none}
 <script src="firebase-config.js"></script>
 <script src="warranty.js"></script>
 <script src="extras.js"></script>
+<script src="charges.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
