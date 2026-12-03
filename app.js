@@ -739,7 +739,7 @@ const Sync={
 
 function shareCard(){
   const ic='<div class="si"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/></svg></div>';
-  if(!Sync.configured())return `<section class="card"><div class="card-h"><h2>בית משותף</h2></div><div class="howto"><div>ניהול הוצאות משותף עם בן או בת הזוג או השותפים לדירה. האפשרות תופעל אחרי חיבור לשרת הסנכרון.</div></div></section>`;
+  if(!Sync.configured())return `<section class="card"><div class="card-h"><h2>בית משותף</h2></div><div class="howto"><div>ניהול הוצאות משותף עם בן או בת הזוג או השותפים לדירה עוד לא זמין. בינתיים כל מה שנרשם נשמר רק בטלפון הזה.</div></div></section>`;
   if(!Sync.on)return `<section class="card"><div class="card-h"><h2>בית משותף</h2></div><div class="howto">
     <div>מנהלים את ההוצאות של הבית יחד: כל אחד רושם מהטלפון שלו, ושניכם רואים את אותן הוצאות, אותו תקציב ואותן קטגוריות, בזמן אמת.</div>
     ${Sync.status?`<div style="color:var(--warn)">${esc(Sync.status)}</div>`:""}
