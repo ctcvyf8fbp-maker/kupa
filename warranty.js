@@ -9,14 +9,14 @@ let wFilter="all", WF=null;
 
 /* ---------- receipts in IndexedDB (stay on this device) ---------- */
 const IDB={
-  _db:null,urls:new Map(),
+  _db:null,urls:new Map(),kinds:new Map(),
   open(){if(this._db)return this._db;this._db=new Promise((ok,bad)=>{try{const r=indexedDB.open("kupa-files",1);r.onupgradeneeded=()=>r.result.createObjectStore("receipts");r.onsuccess=()=>ok(r.result);r.onerror=()=>bad(r.error)}catch(e){bad(e)}});return this._db},
   async tx(mode,fn){const db=await this.open();return new Promise((ok,bad)=>{const t=db.transaction("receipts",mode);const st=t.objectStore("receipts");const r=fn(st);t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>bad(t.error)})},
-  put(id,blob){this.urls.delete(id);return this.tx("readwrite",s=>s.put(blob,id))},
+  put(id,blob){this.urls.delete(id);this.kinds.delete(id);return this.tx("readwrite",s=>s.put(blob,id))},
   get(id){return this.tx("readonly",s=>s.get(id))},
-  del(id){this.urls.delete(id);return this.tx("readwrite",s=>s.delete(id)).catch(()=>{})},
+  del(id){this.urls.delete(id);this.kinds.delete(id);return this.tx("readwrite",s=>s.delete(id)).catch(()=>{})},
   async keys(){try{return await this.tx("readonly",s=>s.getAllKeys())}catch{return[]}},
-  async url(id){if(this.urls.has(id))return this.urls.get(id);try{let b=await this.get(id);if(!b&&typeof Sync!=="undefined"&&Sync.on)b=await Sync.fetchReceipt(id);if(!b)return null;const u=URL.createObjectURL(b);this.urls.set(id,u);return u}catch{return null}}
+  async url(id){if(this.urls.has(id))return this.urls.get(id);try{let b=await this.get(id);if(!b&&typeof Sync!=="undefined"&&Sync.on)b=await Sync.fetchReceipt(id);if(!b)return null;const sb=await safeBlob(b);if(!sb)return null;const u=URL.createObjectURL(sb);this.urls.set(id,u);this.kinds.set(id,sb.type);return u}catch{return null}}
 };
 async function hydrateThumbs(root){
   for(const el of root.querySelectorAll("[data-rid]")){const u=await IDB.url(el.dataset.rid);if(u&&el.isConnected){if(el.tagName==="IMG")el.src=u;else el.innerHTML=`<img src="${u}" alt="">`}}
@@ -25,11 +25,34 @@ async function shrinkImg(file,max=1600){
   if(!file.type.startsWith("image/"))return file;
   try{const bmp=await createImageBitmap(file);const k=Math.min(1,max/Math.max(bmp.width,bmp.height));const c=document.createElement("canvas");c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(b=>r(b||file),"image/jpeg",.85))}catch{return file}
 }
+/* A receipt can only ever be an image or a PDF. The type is read from the file's first bytes,
+   never from its name or from a stored label, so a file that is really a web page or an SVG
+   with code inside is refused instead of being opened inside the app. */
+async function sniffType(b){
+  try{
+    const h=new Uint8Array(await b.slice(0,1024).arrayBuffer());
+    const s=String.fromCharCode(...h.subarray(0,16));
+    if(h[0]===0xFF&&h[1]===0xD8&&h[2]===0xFF)return"image/jpeg";
+    if(s.startsWith("\x89PNG"))return"image/png";
+    if(s.startsWith("GIF8"))return"image/gif";
+    if(s.startsWith("RIFF")&&s.slice(8,12)==="WEBP")return"image/webp";
+    if(s.slice(4,8)==="ftyp"){const br=s.slice(8,12);if(/^(heic|heix|hevc|hevx|mif1|msf1)$/.test(br))return"image/heic";if(/^avi[fs]$/.test(br))return"image/avif"}
+    if(String.fromCharCode(...h).includes("%PDF-"))return"application/pdf";
+  }catch{}
+  return null;
+}
+async function safeBlob(b){const t=await sniffType(b);return t?(b.type===t?b:new Blob([b],{type:t})):null}
+async function prepReceipt(file){
+  const t=await sniffType(file);if(!t)return null;
+  if(t==="application/pdf")return file.type===t?file:new Blob([file],{type:t});
+  return safeBlob(await shrinkImg(new Blob([file],{type:t})));
+}
+const AI_MEDIA=/^(image\/(jpeg|png|gif|webp)|application\/pdf)$/;
 const blobToB64=b=>new Promise((ok,bad)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(",")[1]);r.onerror=bad;r.readAsDataURL(b)});
 
 /* ---------- Claude (optional, the user's own API key, kept on this device) ---------- */
 const AI={
-  SDK:"https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.8.0/+esm",
+  SDK:"./vendor/anthropic-sdk.js", // @anthropic-ai/sdk 1.8.0, bundled into one file and served from this site
   MODEL:"claude-opus-5-5",
   key(){try{return localStorage.getItem("kupa-ai-key")||""}catch{return""}},
   has(){return !!this.key()},
@@ -154,17 +177,18 @@ function openScan(){
   const d=$("wDrop");d.ondragover=e=>{e.preventDefault();d.classList.add("over")};d.ondragleave=()=>d.classList.remove("over");d.ondrop=e=>{e.preventDefault();d.classList.remove("over");const f=e.dataTransfer.files[0];if(f)handleReceipt(f)};
 }
 async function handleReceipt(file){
-  if(!/^image\/|^application\/pdf$/.test(file.type)){toast("אפשר להעלות תמונה או PDF");return}
-  if(file.size>15e6&&!file.type.startsWith("image/")){toast("הקובץ גדול מדי (עד 15MB)");return}
-  const blob=await shrinkImg(file);
-  const rec={blob,type:blob.type||file.type,name:file.name||"חשבונית",preview:file.type.startsWith("image/")?URL.createObjectURL(blob):null};
+  if(file.size>15e6&&!/^image\//.test(file.type)){toast("הקובץ גדול מדי (עד 15MB)");return}
+  const blob=await prepReceipt(file);
+  if(!blob){toast("אפשר להעלות רק תמונה (JPG או PNG) או PDF");return}
+  const rec={blob,type:blob.type,name:file.name||"חשבונית",preview:blob.type.startsWith("image/")?URL.createObjectURL(blob):null};
   openItemForm({},rec);
   if(!AI.has()){wReading("כדי שהפרטים יתמלאו לבד, אפשר לחבר את Claude בהגדרות",false);return}
+  if(!AI_MEDIA.test(blob.type)){wReading("את סוג התמונה הזה Claude לא יכול לקרוא. ממלאים את הפרטים ידנית",false);return}
   wReading("Claude קורא את החשבונית",true);
   try{
     const b64=await blobToB64(blob);
-    const isPdf=rec.type.includes("pdf");
-    const src={type:"base64",media_type:isPdf?"application/pdf":"image/jpeg",data:b64};
+    const isPdf=rec.type==="application/pdf";
+    const src={type:"base64",media_type:rec.type,data:b64};
     const content=[isPdf?{type:"document",source:src}:{type:"image",source:src},{type:"text",text:`This is a purchase receipt or invoice, usually Israeli (Hebrew, ILS). Extract the main product that was bought.
 - name: short Hebrew product name as a person would say it, with brand (e.g. "מכונת קפה נספרסו ורטואו").
 - date: purchase date as YYYY-MM-DD (Israeli receipts write DD/MM/YY), or "" if not visible.

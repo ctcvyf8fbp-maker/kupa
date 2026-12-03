@@ -102,11 +102,22 @@ function buildDemo(){
 }
 
 /* ================= onboarding ================= */
+const TERMS_V="2026-12-03";
 function maybeOnboard(){
   if(DEMO)return;
   let seen=false;try{seen=localStorage.getItem("kupa-onboarded")==="1"}catch{}
-  if(seen||S.expenses.length)return;
+  if(seen||S.expenses.length){legalNotice();return}
   showOnboarding();
+}
+function legalNotice(){
+  let v="";try{v=localStorage.getItem("kupa-terms")||""}catch{}
+  if(v===TERMS_V)return;
+  setTimeout(()=>{
+    // busy right now (a sheet, another message, or the lock screen): try again on the next launch
+    if($("sheet").classList.contains("on")||$("toast").classList.contains("on")||$("lockScr"))return;
+    try{localStorage.setItem("kupa-terms",TERMS_V)}catch{}
+    toast("נוספו לאפליקציה תנאי שימוש ומדיניות פרטיות","לקריאה",()=>openUrl("legal.html"));
+  },1500);
 }
 function showOnboarding(){
   const steps=[
@@ -119,8 +130,9 @@ function showOnboarding(){
     openSheet(`<div class="onb"><div class="onb-ic">${s1}</div><h3 id="sheetTitle">${t}</h3><p>${d}</p>
      <div class="onb-dots">${steps.map((_,k)=>`<i class="${k===i?"on":""}"></i>`).join("")}</div>
      ${i<steps.length-1?`<button class="save" id="onbNext">הבא</button><div class="del-row"><button class="btn" id="onbSkip">דילוג</button></div>`
-     :`<button class="save" id="onbDemo">לנסות עם נתוני דוגמה</button><div class="del-row"><button class="btn" id="onbStart">להתחיל עם אפליקציה ריקה</button></div>`}</div>`);
-    const done=()=>{try{localStorage.setItem("kupa-onboarded","1")}catch{}};
+     :`<button class="save" id="onbDemo">לנסות עם נתוני דוגמה</button><div class="del-row"><button class="btn" id="onbStart">להתחיל עם אפליקציה ריקה</button></div>
+       <p class="legal-note">כל מה שתרשמו נשמר רק במכשיר שלכם. השימוש באפליקציה כפוף ל<a href="legal.html#terms" target="_blank" rel="noopener">תנאי השימוש</a> ול<a href="legal.html#privacy" target="_blank" rel="noopener">מדיניות הפרטיות</a>.</p>`}</div>`);
+    const done=()=>{try{localStorage.setItem("kupa-onboarded","1");localStorage.setItem("kupa-terms",TERMS_V)}catch{}};
     if($("onbNext"))$("onbNext").onclick=()=>{i++;draw()};
     if($("onbSkip"))$("onbSkip").onclick=()=>{i=steps.length-1;draw()};
     if($("onbDemo"))$("onbDemo").onclick=()=>{done();startDemo()};
@@ -352,7 +364,18 @@ function exportCalendar(items){
 }
 
 /* ================= statement import (credit card Excel / CSV) ================= */
-async function loadXLSX(){if(window.XLSX)return window.XLSX;await new Promise((ok,bad)=>{const sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";sc.onload=ok;sc.onerror=bad;document.head.append(sc)});return window.XLSX}
+/* Excel files are read by SheetJS inside a separate worker (xlsx-worker.js): a malformed file
+   cannot reach the app's data, and a file that gets stuck is stopped after 20 seconds. */
+function readSheetRows(buf){return new Promise((ok,bad)=>{
+  let w;try{w=new Worker("xlsx-worker.js")}catch(e){bad(e);return}
+  const t=setTimeout(()=>{w.terminate();bad(new Error("timeout"))},20000);
+  w.onmessage=e=>{clearTimeout(t);w.terminate();const d=e.data||{};Array.isArray(d.rows)?ok(d.rows):bad(new Error(d.error||"parse"))};
+  w.onerror=e=>{clearTimeout(t);w.terminate();bad(e)};
+  w.postMessage(buf,[buf]);
+})}
+// Excel keeps dates as a day count from 30.12.1899 (day 25569 is 1.1.1970)
+// (same rounding as SheetJS: a time a hair before midnight counts as the next day)
+const XLDATE={SSF:{parse_date_code:v=>{let day=Math.floor(v),t=86400*(v-day),sec=Math.floor(t);if(t-sec>.9999&&++sec===86400)day++;const d=new Date((day-25569)*864e5);return{y:d.getUTCFullYear(),m:d.getUTCMonth()+1,d:d.getUTCDate()}}}};
 function parseAnyDate(v,XL){
   if(v instanceof Date&&!isNaN(v))return iso(v);
   if(typeof v==="number"&&v>20000&&v<80000&&XL){const d=XL.SSF.parse_date_code(v);if(d)return d.y+"-"+pad(d.m)+"-"+pad(d.d)}
@@ -406,8 +429,7 @@ async function readStatement(file){
       const sep=(txt.split("\n")[0].match(/;/g)||[]).length>(txt.split("\n")[0].match(/,/g)||[]).length?";":(txt.includes("\t")?"\t":",");
       rows=txt.split(/\r?\n/).map(l=>{const o=[];let cur="",q=false;for(const ch of l){if(ch==='"'){q=!q}else if(ch===sep&&!q){o.push(cur);cur=""}else cur+=ch}o.push(cur);return o});
     }else{
-      XL=await loadXLSX();const wb=XL.read(await file.arrayBuffer(),{type:"array",cellDates:false});
-      wb.SheetNames.forEach(n=>{rows=rows.concat(XL.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:""}))});
+      rows=await readSheetRows(await file.arrayBuffer());XL=XLDATE;
     }
     const tx=parseStatement(rows,XL);
     if(!tx.length){toast("לא מצאנו עסקאות בקובץ. בדקו שזה קובץ הפירוט מחברת האשראי");return}
