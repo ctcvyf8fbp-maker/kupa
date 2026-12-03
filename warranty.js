@@ -145,14 +145,14 @@ function warrantyView(){
   const hero=`<section class="hero whero"><div class="eyebrow">איפה האחריות שלי?</div><h2 class="wtitle">What Did I Buy?</h2>
     <form class="wask" id="wAsk" autocomplete="off"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/></svg><input id="wAskIn" placeholder="${AI.has()?"שאלו: מתי קניתי את מכונת הקפה?":"חיפוש: מכונת כביסה, מקרר, טלוויזיה…"}" aria-label="חיפוש בקניות" enterkeyhint="search"><button type="submit">${AI.has()?"שאלה":"חיפוש"}</button></form>
     <div class="hero-stats"><div><small>מוצרים</small><b class="num">${live.length}</b></div><div><small>באחריות עכשיו</small><b class="num">${active.length}</b></div><div><small>שווי מוגן</small><b class="num">${fmt(active.reduce((a,[i])=>a+(+i.price||0),0))} ₪</b></div></div></section>`;
-  const add=`<div class="quick"><button class="pay" data-wact="scan"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg></div><span>צילום חשבונית<small>${AI.has()?"Claude ימלא את הפרטים":"שומרים את התמונה וממלאים פרטים"}</small></span></button>
+  const add=`<div class="quick"><button class="pay" data-wact="scan"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg></div><span>צילום חשבונית<small>${AI.has()?"קלוד ימלא את הפרטים":"הפרטים ימולאו מהצילום"}</small></span></button>
     <button class="cash" data-wact="manual"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>ידנית</button></div>`;
   const ans=`<section class="card wanswer" id="wAnswer" hidden aria-live="polite"><div class="card-h"><h2>${AI.has()?"התשובה של Claude":"תוצאות"}</h2><button class="x" id="wAnsX" aria-label="סגירה"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><p id="wAnsText"></p><div class="wlist" id="wAnsItems"></div></section>`;
   const alerts=wAlertsHTML(5);
   const fl=[["all","הכול"],["soon","נגמרת בקרוב"],["ok","באחריות"],["gone","בלי אחריות"],["arch","ארכיון"]];
   const filters=items.length?`<div class="filters">${fl.filter(([k])=>k==="all"||counts[k]).map(([k,l])=>`<button class="fchip" data-wf="${k}" aria-pressed="${wFilter===k}">${l} <span class="num" style="opacity:.6">${counts[k]}</span></button>`).join("")}</div>`:"";
   const list=items.length?`<div class="wlist">${shown.map(([i])=>wCard(i)).join("")}</div>`:`<section class="card">${emptyHTML("הכספת עוד ריקה","מצלמים חשבונית של מוצר שקניתם, ומקבלים כאן תזכורת לפני שהאחריות או זמן ההחזרה נגמרים.")}</section>`;
-  const aiNote=AI.has()?"":`<button class="insight" data-wact="aikey" style="width:100%;text-align:start"><div class="ii"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/></svg></div><div><b>רוצים ש-Claude יקרא את החשבוניות?</b> חברו מפתח API בהגדרות, וקבלו זיהוי אוטומטי ותשובות לשאלות.</div></button>`;
+  const aiNote=AI.has()?"":`<button class="insight" data-wact="aikey" style="width:100%;text-align:start"><div class="ii"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/></svg></div><div><b>רוצים קריאה מדויקת יותר?</b> אפשר לחבר את קלוד בהגדרות, עם מפתח גישה אישי. הוא קורא גם חשבוניות קשות ו-PDF, ועונה על שאלות.</div></button>`;
   return hero+ans+add+alerts+aiNote+filters+list;
 }
 function bindWarranty(v){
@@ -168,7 +168,7 @@ function bindWarranty(v){
 function openScan(){
   openSheet(`<div class="sheet-h"><h3 id="sheetTitle">קנייה חדשה</h3>${xBtn}</div>
    <div class="wdrop" id="wDrop"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18l-2.5-1.5L14 21l-2-1.5L10 21l-2.5-1.5L5 21z"/><path d="M8.5 8h7M8.5 12h7"/></svg>
-    <div>${AI.has()?"מצלמים את החשבונית, ו-Claude ימלא את הפרטים.":"מצלמים את החשבונית כדי לשמור אותה, וממלאים את הפרטים."}</div>
+    <div>${AI.has()?"מצלמים את החשבונית, וקלוד ימלא את הפרטים.":"מצלמים את החשבונית, והטלפון ימלא מה שהוא מצליח לקרוא. כדאי לצלם מקרוב, באור טוב וישר מלמעלה."}</div>
     <div class="btn-row" style="justify-content:center"><button class="btn primary" id="wCam">צילום</button><button class="btn" id="wFile">בחירת קובץ</button></div></div>
    <input type="file" id="wCamIn" accept="image/*" capture="environment" hidden><input type="file" id="wFileIn" accept="image/*,application/pdf" hidden>`);
   const pick=e=>{const f=e.target.files[0];e.target.value="";if(f)handleReceipt(f)};
@@ -182,9 +182,9 @@ async function handleReceipt(file){
   if(!blob){toast("אפשר להעלות רק תמונה (JPG או PNG) או PDF");return}
   const rec={blob,type:blob.type,name:file.name||"חשבונית",preview:blob.type.startsWith("image/")?URL.createObjectURL(blob):null};
   openItemForm({},rec);
-  if(!AI.has()){wReading("כדי שהפרטים יתמלאו לבד, אפשר לחבר את Claude בהגדרות",false);return}
-  if(!AI_MEDIA.test(blob.type)){wReading("את סוג התמונה הזה Claude לא יכול לקרוא. ממלאים את הפרטים ידנית",false);return}
-  wReading("Claude קורא את החשבונית",true);
+  if(!AI.has())return readInPhone(blob,rec);
+  if(!AI_MEDIA.test(blob.type)){wReading("את סוג התמונה הזה קלוד לא יכול לקרוא. ממלאים את הפרטים ידנית",false);return}
+  wReading("קלוד קורא את החשבונית",true);
   try{
     const b64=await blobToB64(blob);
     const isPdf=rec.type==="application/pdf";
@@ -204,6 +204,19 @@ async function handleReceipt(file){
     wFill(r);
     wReading(r.warrantyPrinted?"הפרטים זוהו מהחשבונית. כדאי לעבור עליהם":"הפרטים זוהו. משך האחריות הוא הערכה, כי הוא לא כתוב בחשבונית",false);
   }catch(e){if(WF&&WF.rec===rec)wReading(AI.err(e)+" אפשר למלא ידנית.",false)}
+}
+// without a Claude key: the photo is read inside the phone (scan.js) and never leaves it
+async function readInPhone(blob,rec){
+  const mine=()=>WF&&WF.rec===rec;
+  if(!/^image\//.test(blob.type)){wReading("את הפרטים של קובץ PDF ממלאים ידנית. צילום של החשבונית נקרא לבד",false);return}
+  wReading(ocrLabel(null),true);
+  try{
+    const f=await scanReceipt(blob,m=>{if(mine())wReading(ocrLabel(m),true)});
+    if(!mine())return;
+    if(!f.total&&!f.merchant&&!f.date){wReading("לא הצלחנו לקרוא את החשבונית. אפשר למלא ידנית",false);return}
+    wFill({name:f.product,store:f.merchant,date:f.date,price:f.total});
+    wReading("מה שהצלחנו לקרוא כבר מולא. כדאי לבדוק ולהשלים את השאר",false);
+  }catch(e){if(mine())wReading("לא הצלחנו לקרוא את החשבונית. אפשר למלא ידנית",false)}
 }
 function wReading(t,busy){const r=$("wReading");if(r)r.innerHTML=(busy?'<span class="wspin"></span>':"")+`<span>${esc(t)}</span>`}
 function wFill(r){
@@ -339,9 +352,9 @@ function bindWarrantyList(el){el.querySelectorAll("[data-witem]").forEach(b=>b.o
 
 /* ---------- settings: Claude key ---------- */
 function aiCard(){
-  return `<section class="card"><div class="card-h"><h2>חיבור ל-Claude</h2><span style="display:flex;align-items:center;gap:6px"><i style="width:8px;height:8px;border-radius:50%;background:${AI.has()?"var(--good)":"var(--line)"}"></i>${AI.has()?"מחובר":"לא מחובר"}</span></div><div class="howto">
-   <div>עם חיבור ל-Claude, הכספת קוראת חשבוניות לבד, עונה על שאלות כמו "מתי קניתי את המקרר?" ומסבירה איך מממשים אחריות. בלי חיבור הכול עובד, אבל ממלאים את הפרטים ידנית.</div>
-   <button class="btn ${AI.has()?"":"primary"}" data-wact2="aikey">${AI.has()?"החלפה או ניתוק של המפתח":"חיבור עם מפתח API"}</button></div></section>`;
+  return `<section class="card"><div class="card-h"><h2>חיבור לקלוד (לא חובה)</h2><span style="display:flex;align-items:center;gap:6px"><i style="width:8px;height:8px;border-radius:50%;background:${AI.has()?"var(--good)":"var(--line)"}"></i>${AI.has()?"מחובר":"לא מחובר"}</span></div><div class="howto">
+   <div>סריקת קבלות עובדת גם בלי זה: הטלפון קורא את הצילום בעצמו, והתמונה לא יוצאת ממנו. עם חיבור לקלוד הקריאה מדויקת יותר (גם צילומים קשים ו-PDF), והכספת עונה על שאלות כמו "מתי קניתי את המקרר?" ומסבירה איך מממשים אחריות.</div>
+   <button class="btn ${AI.has()?"":"primary"}" data-wact2="aikey">${AI.has()?"החלפה או ניתוק של המפתח":"חיבור עם מפתח גישה"}</button></div></section>`;
 }
 document.addEventListener("click",e=>{const b=e.target.closest("[data-wact2]");if(b&&b.dataset.wact2==="aikey")openAiKey()});
 function openAiKey(){

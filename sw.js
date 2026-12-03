@@ -1,5 +1,5 @@
-const CACHE = "kupa-v7";
-const SHELL = ["./", "index.html", "app.js", "firebase-config.js", "warranty.js", "extras.js", "charges.js", "fonts.css",
+const CACHE = "kupa-v8";
+const SHELL = ["./", "index.html", "app.js", "firebase-config.js", "warranty.js", "extras.js", "charges.js", "scan.js", "fonts.css",
   "vendor/fonts/rubik-hebrew.woff2", "vendor/fonts/rubik-latin.woff2", "vendor/fonts/heebo-hebrew.woff2", "vendor/fonts/heebo-latin.woff2",
   "legal.html", "logo.svg", "manifest.webmanifest", "icon-180.png", "icon-192.png"];
 // Some hosts redirect (for example /index.html to /). A saved copy of a redirected answer can't be
@@ -35,6 +35,12 @@ self.addEventListener("fetch", e => {
   // Firebase SDK files (only used by the shared household) have the version in their address, so they never change
   const isSdk = url.host === "www.gstatic.com" && url.pathname.startsWith("/firebasejs/");
   if (url.origin !== location.origin && !isSdk) return;
+  // The receipt scanner's engine and language files (several MB, downloaded on the first scan) never
+  // change, so the saved copy is used first and scanning works offline too.
+  if (url.origin === location.origin && url.pathname.includes("/vendor/ocr/")) {
+    e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then(ca => ca.put(req, c)); } return r; })));
+    return;
+  }
   if (url.origin === location.origin) {
     // App files: always ask the server first ("no-cache" revalidates instead of trusting
     // the host's short cache), and fall back to the saved copy only when offline.

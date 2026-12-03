@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<!-- Security policy: the page may run only its own scripts (plus Google's Firebase SDK for the shared household),
-     and may talk only to the services the app uses: Claude (with the user's own key), exchange rates, and Firebase. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.anthropic.com https://api.frankfurter.dev https://api.frankfurter.app https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<!-- Security policy: the page may run only its own scripts (plus Google's Firebase SDK for the shared household,
+     and WebAssembly for the receipt scanner's engine in vendor/ocr), and may talk only to the services the app uses:
+     Claude (with the user's own key), exchange rates, and Firebase. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.anthropic.com https://api.frankfurter.dev https://api.frankfurter.app https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>קופה קטנה</title>
 <meta name="description" content="ניהול הוצאות יומי: רישום בשנייה, זיהוי קטגוריה אוטומטי, תקציב וסטטיסטיקות.">
 <meta name="theme-color" content="#f3f4f8" media="(prefers-color-scheme: light)">
@@ -386,7 +387,7 @@ a.set-item{color:inherit;text-decoration:none}
 .recpill>button svg{color:var(--accent-text)}
 .recat{display:flex;align-items:center;gap:10px;background:var(--accent-soft);border-radius:14px;padding:6px 6px 6px 12px;max-width:100%}
 .recat img,.recat .wpdf{width:38px;height:46px;border-radius:8px;object-fit:cover;flex:none;display:grid;place-items:center;background:var(--surface)}
-.recat span{flex:1;min-width:0;font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.recat span{flex:1;min-width:0;font-size:14px;font-weight:500;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .recat button{font-size:13px;font-weight:600;color:var(--accent-text);padding:6px 8px}
 .recview{width:100%;max-height:70dvh;object-fit:contain;border-radius:16px;background:var(--sunk);display:block}
 
@@ -519,6 +520,7 @@ a.set-item{color:inherit;text-decoration:none}
 <script src="warranty.js"></script>
 <script src="extras.js"></script>
 <script src="charges.js"></script>
+<script src="scan.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

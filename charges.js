@@ -61,7 +61,7 @@ const RE_GENERIC_FROM=/^(?:sms|הודעה|הודעות|messages?|google\s*(?:wal
 
 function cleanMsg(s){
   return String(s||"")
-    .replace(/[​-‏‪-‮⁦-⁩؜﻿ ]/g," ")
+    .replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\u061C\uFEFF\u00A0]/g," ")
     .replace(/[״“”„]/g,'"').replace(/[׳‘’`]/g,"'").replace(/[־‐-―−]/g,"-")
     .replace(/\r\n?/g,"\n").replace(/[ \t]+/g," ").replace(/ *\n */g,"\n").trim();
 }
@@ -133,7 +133,7 @@ function parseCharge(raw,from=""){
 }
 // a pasted block can hold many messages: blank lines separate them, and so does a new greeting
 function splitMessages(txt){
-  const t=String(txt||"").replace(/\r\n?/g,"\n").replace(/[​-‏‪-‮⁦-⁩﻿]/g,"");
+  const t=String(txt||"").replace(/\r\n?/g,"\n").replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g,"");
   const START=/^\s*(?:\[[^\]]{4,30}\]\s*)?(?:שלום|היי|הי,|לקוח(?:ה)?\s*יקר|לקוחות\s*יקרים|חשוב\s*מאוד|עסקה\s*בסך|זיהינו|max\b|מקס:|ישראכרט:|כאל:|אמריקן\s*אקספרס:|דיינרס:)/i;
   const out=[];
   for(const block of t.split(/\n[ \t]*\n+/)){

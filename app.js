@@ -567,7 +567,7 @@ function exportCSV(){
   const q=v=>{let t=String(v??"");if(typeof v==="string"&&/^[=+\-@\t\r]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'};
   const rows=[["תאריך","עסק","קטגוריה","סכום","אמצעי תשלום","כרטיס","תשלומים","הערה"]];
   sortDesc(S.expenses).forEach(e=>rows.push([e.date,e.merchant,catOf(e.cat).name,e.amount,METHODS.find(m=>m.id===e.method)?.name||"",(cardById(e.card)||{}).name||"",e.inst?`${e.inst.i}/${e.inst.n}`:"",e.note]));
-  download(`kupa-${today()}.csv`,"﻿"+rows.map(r=>r.map(q).join(",")).join("\r\n"),"text/csv;charset=utf-8");
+  download(`kupa-${today()}.csv`,"\uFEFF"+rows.map(r=>r.map(q).join(",")).join("\r\n"),"text/csv;charset=utf-8");
 }
 async function backupAll(){
   const receipts={};
@@ -803,7 +803,7 @@ function drawRec(){
   const box=$("fRec");if(!box)return;
   if(!F.rec){box.innerHTML=`<button type="button" id="recAdd">${REC_ICON}צירוף קבלה</button>`;$("recAdd").onclick=()=>openRecPick();return}
   const isPdf=String(F.rec.type).includes("pdf");
-  box.innerHTML=`<div class="recat">${isPdf?'<span class="wpdf">PDF</span>':`<img id="recThumb" alt="">`}<span id="recLbl">${F.rec.reading?"Claude קורא את הקבלה…":"קבלה מצורפת"}</span><button type="button" id="recView">הצגה</button><button type="button" id="recDel">הסרה</button></div>`;
+  box.innerHTML=`<div class="recat">${isPdf?'<span class="wpdf">PDF</span>':`<img id="recThumb" alt="">`}<span id="recLbl">${F.rec.reading==="ai"?"קלוד קורא את הקבלה…":F.rec.reading?"קורא את הקבלה…":"קבלה מצורפת"}</span><button type="button" id="recView">הצגה</button><button type="button" id="recDel">הסרה</button></div>`;
   if(!isPdf){const im=$("recThumb");if(F.rec.preview)im.src=F.rec.preview;else IDB.url(F.rec.rid).then(u=>{if(u&&im.isConnected)im.src=u})}
   $("recView").onclick=()=>{if(F.rec.preview||F.rec.blob){const u=F.rec.preview||URL.createObjectURL(F.rec.blob);openUrl(u)}else IDB.url(F.rec.rid).then(u=>u?openUrl(u):toast("הקבלה לא נמצאה במכשיר הזה"))};
   $("recDel").onclick=()=>{F.rec=null;drawRec()};
@@ -816,24 +816,34 @@ function openRecPick(){
 async function attachRec(file){
   const blob=await prepReceipt(file);
   if(!blob){toast("אפשר לצרף רק תמונה (JPG או PNG) או PDF");return}
-  const me=F;
-  F.rec={blob,type:blob.type,preview:blob.type.startsWith("image/")?URL.createObjectURL(blob):null,reading:AI.has()&&AI_MEDIA.test(blob.type)&&!parseFloat(F.amount)};
+  const me=F,date0=F.date;
+  // with a Claude key Claude reads it; without one, a photo is read inside the phone (scan.js)
+  const how=parseFloat(F.amount)?"":AI.has()&&AI_MEDIA.test(blob.type)?"ai":/^image\//.test(blob.type)?"ocr":"";
+  F.rec={blob,type:blob.type,preview:blob.type.startsWith("image/")?URL.createObjectURL(blob):null,reading:how};
   drawRec();
-  if(!F.rec.reading)return;
+  if(!how)return;
+  const mine=()=>F===me&&F.rec&&F.rec.blob===blob;
   try{
-    const b64=await blobToB64(blob);const isPdf=F.rec.type==="application/pdf";
-    const src={type:"base64",media_type:F.rec.type,data:b64};
-    const r=await AI.json([isPdf?{type:"document",source:src}:{type:"image",source:src},{type:"text",text:"This is a store receipt, usually Israeli (Hebrew, ILS). Return the total amount paid, the business name as it is commonly known (e.g. \"שופרסל\", not the legal company name), and the date as YYYY-MM-DD (Israeli receipts write DD/MM/YY), or \"\" if not visible. Set isReceipt to false if this is not a receipt."}],
-      {type:"object",additionalProperties:false,required:["isReceipt","total","merchant","date"],properties:{isReceipt:{type:"boolean"},total:{type:"number"},merchant:{type:"string"},date:{type:"string"}}},"low");
-    if(F!==me||!F.rec)return;
+    let r;
+    if(how==="ai"){
+      const b64=await blobToB64(blob);const isPdf=F.rec.type==="application/pdf";
+      const src={type:"base64",media_type:F.rec.type,data:b64};
+      r=await AI.json([isPdf?{type:"document",source:src}:{type:"image",source:src},{type:"text",text:"This is a store receipt, usually Israeli (Hebrew, ILS). Return the total amount paid, the business name as it is commonly known (e.g. \"שופרסל\", not the legal company name), and the date as YYYY-MM-DD (Israeli receipts write DD/MM/YY), or \"\" if not visible. Set isReceipt to false if this is not a receipt."}],
+        {type:"object",additionalProperties:false,required:["isReceipt","total","merchant","date"],properties:{isReceipt:{type:"boolean"},total:{type:"number"},merchant:{type:"string"},date:{type:"string"}}},"low");
+    }else{
+      const f=await scanReceipt(blob,m=>{const l=$("recLbl");if(mine()&&l)l.textContent=ocrLabel(m)});
+      r={isReceipt:!!(f.total||f.merchant),total:f.total,merchant:f.merchant,date:f.date};
+    }
+    if(!mine())return;
     F.rec.reading=false;
     if(r.isReceipt){
       if(r.total>0&&!parseFloat(F.amount)){F.amount=String(Math.round(r.total*100)/100);drawAmount()}
       if(r.merchant&&!F.merchant.trim()){F.merchant=r.merchant;$("fMer").value=r.merchant;$("fMer").oninput()}
-      if(r.date&&!isNaN(parseD(r.date))&&r.date<=today()){F.date=r.date;$("fDate").value=r.date}
+      if(r.date&&!isNaN(parseD(r.date))&&r.date<=today()&&F.date===date0){F.date=r.date;$("fDate").value=r.date}
     }
-    drawRec();$("recLbl").textContent=r.isReceipt?"הקבלה צורפה והפרטים מולאו":"קבלה מצורפת";
-  }catch(e){if(F===me&&F.rec){F.rec.reading=false;drawRec()}}
+    drawRec();
+    $("recLbl").textContent=!r.isReceipt?(how==="ai"?"קבלה מצורפת":"לא הצלחנו לקרוא. הקבלה צורפה, ממלאים ידנית"):how==="ai"?"הקבלה צורפה והפרטים מולאו":"מולא מהקבלה. כדאי לבדוק שזה נכון";
+  }catch(e){if(mine()){F.rec.reading=false;drawRec();if(how==="ocr")$("recLbl").textContent="לא הצלחנו לקרוא. הקבלה צורפה, ממלאים ידנית"}}
 }
 function openUrl(u){const a=document.createElement("a");a.href=u;a.target="_blank";a.rel="noopener";document.body.append(a);a.click();a.remove()}
 async function openReceipt(rid,type,title){
