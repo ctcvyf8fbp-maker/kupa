@@ -105,6 +105,52 @@ function buildDemo(){
   return s;
 }
 
+/* ================= add to the home screen ================= */
+// iPhone and iPad (an iPad can present itself as a Mac)
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+// what the phone calls its quick unlock
+const BIO=IOS?"זיהוי פנים":"טביעת אצבע";
+const BIO_ICON=IOS?'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M9 9v1M15 9v1M12 9v4h-1M9 16c1.7 1.3 4.3 1.3 6 0"/></svg>'
+  :'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7.5 4.6A8.5 8.5 0 0 1 20.5 12v1M3.5 12a8.5 8.5 0 0 1 1.4-4.7M7 12a5 5 0 0 1 10 0v1.5c0 2.3-.6 4.5-1.6 6.3M12 11.5v2c0 3-1 5.7-2.6 7.6M4 16c.6-1.2 1-2.6 1-4M8.2 20.3C9.5 18.4 10 16 10 13.5"/></svg>';
+const ICON_PHONE='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3"/></svg>';
+const installed=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+let installEvt=null; // Chrome and Edge: their own install window, saved for the button
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEvt=e;if(typeof render==="function")render()});
+window.addEventListener("appinstalled",()=>{installEvt=null;if(typeof render==="function")render();toast("קופה קטנה נוספה למסך הבית")});
+function installSteps(){
+  const ua=navigator.userAgent;
+  const SH='<svg class="ii" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="שיתוף"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M7 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1"/></svg>';
+  const ADD='<svg class="ii" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg>';
+  if(IOS)return `<ol><li>${/CriOS|FxiOS|EdgiOS/.test(ua)?`לוחצים על כפתור השיתוף ${SH} שבשורת הכתובת.`:`לוחצים על כפתור השיתוף ${SH}. אם הוא לא מופיע, לוחצים קודם על <b>⋯</b> שליד שורת הכתובת.`}</li>
+    <li>גוללים ובוחרים <b>הוספה למסך הבית</b> ${ADD}</li>
+    <li>לוחצים <b>הוספה</b>. מעכשיו פותחים את קופה קטנה מהאייקון שבמסך הבית.</li></ol>`;
+  if(/android/i.test(ua))return `<ol><li>פותחים את תפריט הדפדפן: שלוש הנקודות <b>⋮</b> למעלה.</li><li>בוחרים <b>התקנת אפליקציה</b> או <b>הוספה למסך הבית</b>.</li><li>מאשרים. מעכשיו פותחים את קופה קטנה מהאייקון.</li></ol>`;
+  if(/Macintosh/.test(ua)&&/Safari/.test(ua)&&!/Chrome|Edg|Firefox/.test(ua))return `<ol><li>בתפריט <b>קובץ</b> (File) שבראש המסך בוחרים <b>הוספה ל-Dock</b> (Add to Dock).</li><li>לוחצים <b>הוספה</b>. קופה קטנה תופיע ב-Dock.</li></ol>`;
+  return `<ol><li>בשורת הכתובת לוחצים על סמל ההתקנה, או פותחים את תפריט הדפדפן.</li><li>בוחרים <b>התקנת קופה קטנה</b> או <b>הוספה למסך הבית</b>.</li></ol>`;
+}
+async function openInstall(){
+  if(installEvt){const e=installEvt;installEvt=null;
+    try{await e.prompt();const r=await e.userChoice;if(r&&r.outcome==="accepted")toast("קופה קטנה נוספה למסך הבית")}catch{}
+    render();return}
+  const hasData=S.expenses.length||(S.items||[]).length||(S.incomes||[]).length;
+  openSheet(`<div class="sheet-h"><h3 id="sheetTitle">הוספה למסך הבית</h3>${xBtn}</div>
+   <div class="howto howsteps"><div>ככה קופה קטנה נפתחת בלחיצה אחת, במסך מלא כמו כל אפליקציה.${IOS?" באייפון זה גם שומר על הנתונים: ספארי עלול למחוק נתונים של אתר שלא נכנסו אליו כמה ימים, ואפליקציה במסך הבית שומרת לאורך זמן.":""}</div>
+   ${installSteps()}
+   ${IOS&&hasData?`<div class="howtip"><b>כבר רשמתם כאן נתונים?</b> באייפון, האפליקציה שבמסך הבית שומרת בנפרד מספארי, ולכן היא עלולה להיפתח ריקה. לפני שמוסיפים כדאי לשמור גיבוי. אחר כך פותחים את קופה קטנה מהמסך הבית, ובהגדרות בוחרים <b>שחזור מגיבוי</b>.</div><button class="btn" id="instBackup">שמירת גיבוי</button>`:""}</div>`);
+  if($("instBackup"))$("instBackup").onclick=()=>backupAll();
+}
+// a row in the settings, and a card on the home screen until it is added or put off
+function installRow(){
+  if(installed()||DEMO)return "";
+  return `<button class="set-item" data-xact="install"><div class="si">${ICON_PHONE}</div><div><b>הוספה למסך הבית</b><small>נפתחת בלחיצה אחת, כמו כל אפליקציה</small></div>${ICON.chev}</button>`;
+}
+function installCard(){
+  if(installed()||DEMO||!(IOS||installEvt))return "";
+  try{if(localStorage.getItem("kupa-install-off")==="1")return ""}catch{}
+  return `<section class="card install-card"><div class="ic">${ICON_PHONE}</div><div class="it"><b>הוספה למסך הבית</b><small>${IOS?"באייפון ככה הנתונים נשמרים לאורך זמן, והאפליקציה נפתחת בלחיצה אחת.":"פותחים בלחיצה אחת, כמו כל אפליקציה."}</small></div>
+   <div class="btn-row"><button class="btn primary" data-xact="install">איך מוסיפים</button><button class="btn" data-xact="installoff">לא עכשיו</button></div></section>`;
+}
+
 /* ================= onboarding ================= */
 const TERMS_V="2026-12-03b";
 function maybeOnboard(){
@@ -128,10 +174,12 @@ function showOnboarding(){
     ["💳","רושמים הוצאה בשתי שניות","סכום, שם העסק, וזהו. הקטגוריה נבחרת לבד, ואפשר לצרף קבלה או פשוט להגיד את ההוצאה בקול."],
     ["📊","רואים לאן הכסף הולך","תקציב לחודש ולכל קטגוריה, הכנסות מול הוצאות, יעדי חיסכון, ומנויים שהתייקרו."],
     ["🛡️","לא מפספסים אחריות","מצלמים חשבונית של מוצר, ומקבלים תזכורת לפני שהאחריות או זמן ההחזרה נגמרים."],
-    ["🏠","מנהלים את הבית יחד","בית משותף: שניכם רושמים מהטלפון, ורואים מי שילם כמה."]];
+    IOS&&!installed()?["📲","פותחים מהמסך הבית","באייפון כדאי להוסיף את קופה קטנה למסך הבית ולפתוח אותה משם, עוד לפני שמתחילים לרשום. ככה היא נפתחת כמו אפליקציה, והנתונים נשמרים לאורך זמן.",1]:null,
+    ["🔒","הכול נשאר אצלכם",`אין הרשמה ואין שרת: מה שתרשמו נשמר רק בטלפון. אפשר גם לנעול את האפליקציה בקוד וב${BIO}.`]].filter(Boolean);
   let i=0;
-  const draw=()=>{const[s1,t,d]=steps[i];
+  const draw=()=>{const[s1,t,d,how]=steps[i];
     openSheet(`<div class="onb"><div class="onb-ic">${s1}</div><h3 id="sheetTitle">${t}</h3><p>${d}</p>
+     ${how?`<details class="onb-how"><summary>איך מוסיפים?</summary><div class="howto howsteps">${installSteps()}</div></details>`:""}
      <div class="onb-dots">${steps.map((_,k)=>`<i class="${k===i?"on":""}"></i>`).join("")}</div>
      ${i<steps.length-1?`<button class="save" id="onbNext">הבא</button><div class="del-row"><button class="btn" id="onbSkip">דילוג</button></div>`
      :`<button class="save" id="onbDemo">לנסות עם נתוני דוגמה</button><div class="del-row"><button class="btn" id="onbStart">להתחיל עם אפליקציה ריקה</button></div>
@@ -140,7 +188,8 @@ function showOnboarding(){
     if($("onbNext"))$("onbNext").onclick=()=>{i++;draw()};
     if($("onbSkip"))$("onbSkip").onclick=()=>{i=steps.length-1;draw()};
     if($("onbDemo"))$("onbDemo").onclick=()=>{done();startDemo()};
-    if($("onbStart"))$("onbStart").onclick=()=>{done();closeSheet()};
+    // starting for real: offer the lock right away
+    if($("onbStart"))$("onbStart").onclick=()=>{done();if(Lock.cfg())closeSheet();else openLockSettings(true)};
   };
   draw();
 }
@@ -321,7 +370,8 @@ function openSummary(d){
    <span class="label">לאן הלך הכסף</span><div class="mlist">${s.cats.slice(0,6).map(c=>`<div><span>${esc(c.icon)} ${esc(c.name)}${c.budget&&c.v>c.budget?' <em style="color:var(--bad)">חריגה</em>':""}</span><b class="num">${fmt(c.v)} ₪</b></div>`).join("")}</div>
    ${s.grew&&s.grew.diff>50?`<div class="insight" style="margin-top:12px"><div class="ii">↑</div><div>הקטגוריה שהכי גדלה: <b>${esc(s.grew.name)}</b>, עם <bdi>${fmt(s.grew.diff)} ₪</bdi> יותר מ${MONTHS[s.pm.getMonth()]}.</div></div>`:""}
    ${s.biggest?`<div class="insight" style="margin-top:8px"><div class="ii">★</div><div>ההוצאה הכי גדולה: <b>${esc(s.biggest.merchant||catOf(s.biggest.cat).name)}</b>, <bdi>${fmt2(s.biggest.amount)} ₪</bdi>.</div></div>`:""}
-   <div class="btn-row" style="margin-top:14px"><button class="btn" id="sumPrint">דוח להדפסה / PDF</button></div>`);
+   <div class="btn-row" style="margin-top:14px"><button class="btn primary" id="sumPdf">שמירה כקובץ PDF</button><button class="btn" id="sumPrint">הדפסה</button></div>`);
+  $("sumPdf").onclick=()=>saveReport(d);
   $("sumPrint").onclick=()=>printReport(d);
 }
 
@@ -538,38 +588,48 @@ const Lock={
     if($("lockScr"))return;const c=this.cfg();let pin="";
     const el=document.createElement("div");el.id="lockScr";el.className="lock";
     el.innerHTML=`<svg viewBox="0 0 100 100" width="64" height="64" aria-hidden="true"><use href="#logo"/></svg><h2>קופה קטנה</h2><p id="lockMsg">מקלידים את הקוד</p><div class="pin-dots" id="pinDots">${"<i></i>".repeat(4)}</div>
-     <div class="keypad lockpad">${["1","2","3","4","5","6","7","8","9",c.bio?"bio":"","0","⌫"].map(k=>k?`<button type="button" data-lk="${k}" aria-label="${k==="bio"?"זיהוי פנים או טביעת אצבע":k==="⌫"?"מחיקה":k}">${k==="bio"?'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M9 9v1M15 9v1M12 9v4h-1M9 16c1.7 1.3 4.3 1.3 6 0"/></svg>':k}</button>`:"<span></span>").join("")}</div>
+     <div class="keypad lockpad">${["1","2","3","4","5","6","7","8","9","","0","⌫"].map(k=>k?`<button type="button" data-lk="${k}" aria-label="${k==="⌫"?"מחיקה":k}">${k}</button>`:"<span></span>").join("")}</div>
+     ${c.bio?`<button type="button" class="lock-bio" id="lockBio">${BIO_ICON}פתיחה ב${BIO}</button>`:""}
      <button class="lock-forgot" id="lockForgot">שכחתי את הקוד</button>`;
     document.body.append(el);document.body.style.overflow="hidden";
     const dots=()=>el.querySelectorAll("#pinDots i").forEach((d,i)=>d.classList.toggle("on",i<pin.length));
     const tryPin=async()=>{if(await this.hash(pin,c.salt)===c.hash){this.hide()}else{pin="";dots();$("lockMsg").textContent="הקוד לא נכון. נסו שוב";el.querySelector("#pinDots").classList.add("shake");setTimeout(()=>el.querySelector("#pinDots")&&el.querySelector("#pinDots").classList.remove("shake"),400);vibrate(60)}};
-    el.querySelectorAll("[data-lk]").forEach(b=>b.onclick=()=>{const k=b.dataset.lk;if(k==="bio"){this.bio();return}if(k==="⌫")pin=pin.slice(0,-1);else if(pin.length<4)pin+=k;dots();if(pin.length===4)tryPin()});
+    el.querySelectorAll("[data-lk]").forEach(b=>b.onclick=()=>{const k=b.dataset.lk;if(k==="⌫")pin=pin.slice(0,-1);else if(pin.length<4)pin+=k;dots();if(pin.length===4)tryPin()});
+    if($("lockBio"))$("lockBio").onclick=()=>this.bio(true);
     $("lockForgot").onclick=()=>{$("lockMsg").textContent="אי אפשר לשחזר את הקוד. אפשר למחוק את נתוני האתר בהגדרות הדפדפן ולשחזר מקובץ גיבוי."};
+    // some phones allow Face ID only after a tap; if this early try is refused, the button is there
     if(c.bio)setTimeout(()=>this.bio(),300);
   },
   hide(){const el=$("lockScr");if(el)el.remove();document.body.style.overflow=""},
-  async bio(){const c=this.cfg();if(!c||!c.bio)return;
-    try{const id=Uint8Array.from(atob(c.bio),ch=>ch.charCodeAt(0));await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{id,type:"public-key"}],userVerification:"required",timeout:60000}});this.hide()}catch{const m=$("lockMsg");if(m)m.textContent="מקלידים את הקוד"}},
+  async bio(tapped){const c=this.cfg();if(!c||!c.bio)return;
+    try{const id=Uint8Array.from(atob(c.bio),ch=>ch.charCodeAt(0));await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{id,type:"public-key"}],userVerification:"required",timeout:60000}});this.hide()}
+    catch{const m=$("lockMsg");if(m)m.textContent=tapped?"זה לא הצליח. אפשר לנסות שוב או להקליד את הקוד":"מקלידים את הקוד"}},
   async bioAvailable(){try{return !!(window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())}catch{return false}},
   async enrollBio(){
     const cred=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:"קופה קטנה"},user:{id:crypto.getRandomValues(new Uint8Array(16)),name:"kupa",displayName:"קופה קטנה"},pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],authenticatorSelection:{authenticatorAttachment:"platform",userVerification:"required"},timeout:60000}});
     return btoa(String.fromCharCode(...new Uint8Array(cred.rawId)));
   }
 };
-async function openLockSettings(){
-  const c=Lock.cfg();const bioOk=await Lock.bioAvailable();
-  openSheet(`<div class="sheet-h"><h3 id="sheetTitle">נעילת האפליקציה</h3>${xBtn}</div>
-   <p class="hint" style="margin:0">כשהנעילה פעילה, צריך להקליד קוד בכל פתיחה ואחרי דקה ברקע.${bioOk?" אפשר גם לפתוח בזיהוי פנים או בטביעת אצבע.":""} הנעילה שומרת מפני מי שמחזיק את הטלפון, אבל היא לא מצפינה את הנתונים.</p>
-   ${c?`<div class="btn-row" style="margin-top:14px">${bioOk&&!c.bio?'<button class="btn primary" id="lkBio">פתיחה בזיהוי פנים או טביעת אצבע</button>':""}<button class="btn" id="lkChange">החלפת קוד</button><button class="btn danger" id="lkOff">ביטול הנעילה</button></div>`
-     :`<label class="label" for="lkPin">קוד בן 4 ספרות</label><label class="field" style="margin-top:6px"><input id="lkPin" inputmode="numeric" maxlength="4" type="password" dir="ltr" style="letter-spacing:.5em;text-align:center"></label><label class="field"><input id="lkPin2" inputmode="numeric" maxlength="4" type="password" dir="ltr" placeholder="שוב, לאימות" style="letter-spacing:.5em;text-align:center"></label>
-      ${bioOk?'<label class="wcheck" style="margin-top:10px"><input type="checkbox" id="lkBioC" checked><span>לפתוח גם בזיהוי פנים או בטביעת אצבע</span></label>':""}<button class="save" id="lkSave">הפעלת הנעילה</button>`}`);
+// first: offered right after the first start, with a "later" button
+async function openLockSettings(first){
+  const c=first?null:Lock.cfg();const bioOk=await Lock.bioAvailable();
+  openSheet(`<div class="sheet-h"><h3 id="sheetTitle">${first?"לנעול את קופה קטנה?":"נעילת האפליקציה"}</h3>${xBtn}</div>
+   <p class="hint" style="margin:0">${first?`הנעילה מבקשת קוד בכל פתיחה ואחרי דקה ברקע, כדי שמי שמחזיק את הטלפון לא יראה את ההוצאות שלכם.${bioOk?` אפשר לפתוח גם ב${BIO}.`:""}`
+     :`כשהנעילה פעילה, צריך להקליד קוד בכל פתיחה ואחרי דקה ברקע.${bioOk?` אפשר גם לפתוח ב${BIO}.`:""} הנעילה שומרת מפני מי שמחזיק את הטלפון, אבל היא לא מצפינה את הנתונים.`}</p>
+   ${c?`<div class="btn-row" style="margin-top:14px">${bioOk&&!c.bio?`<button class="btn primary" id="lkBio">פתיחה ב${BIO}</button>`:""}<button class="btn" id="lkChange">החלפת קוד</button><button class="btn danger" id="lkOff">ביטול הנעילה</button></div>`
+     :`<label class="label" for="lkPin">קוד בן 4 ספרות</label><label class="field" style="margin-top:6px"><input id="lkPin" inputmode="numeric" maxlength="4" type="password" dir="ltr" placeholder="הקוד" style="letter-spacing:.5em;text-align:center"></label><label class="field"><input id="lkPin2" inputmode="numeric" maxlength="4" type="password" dir="ltr" placeholder="שוב, לאימות" style="letter-spacing:.5em;text-align:center"></label>
+      ${bioOk?`<label class="wcheck" style="margin-top:10px"><input type="checkbox" id="lkBioC" checked><span>לפתוח גם ב${BIO}</span></label>`:""}<button class="save" id="lkSave">הפעלת הנעילה</button>${first?'<div class="del-row"><button class="btn" id="lkLater">אולי אחר כך</button></div>':""}`}`);
   if($("lkSave"))$("lkSave").onclick=async()=>{const p=$("lkPin").value,p2=$("lkPin2").value;if(!/^\d{4}$/.test(p)){toast("הקוד צריך להיות 4 ספרות");return}if(p!==p2){toast("הקודים לא זהים");return}
+    // the iPhone shows Face ID only right after a tap, so it starts before anything else
+    const bio=$("lkBioC")&&$("lkBioC").checked?Lock.enrollBio().catch(()=>null):null;
     const salt=uid();const cfg={salt,hash:await Lock.hash(p,salt)};
-    if($("lkBioC")&&$("lkBioC").checked){try{cfg.bio=await Lock.enrollBio()}catch{toast("הפתיחה בזיהוי פנים או בטביעת אצבע לא הופעלה. הקוד עדיין פעיל")}}
-    Lock.set(cfg);closeSheet();render();toast("הנעילה הופעלה")};
+    const id=bio&&await bio;if(id)cfg.bio=id;
+    Lock.set(cfg);closeSheet();render();
+    toast(bio&&!id?`הנעילה הופעלה עם קוד בלבד. אפשר להוסיף ${BIO} בהגדרות`:id?`הנעילה הופעלה. אפשר לפתוח גם ב${BIO}`:"הנעילה הופעלה")};
+  if($("lkLater"))$("lkLater").onclick=()=>{closeSheet();toast("אפשר להפעיל נעילה בכל זמן בהגדרות")};
   if($("lkOff"))$("lkOff").onclick=()=>{Lock.set(null);closeSheet();render();toast("הנעילה בוטלה")};
   if($("lkChange"))$("lkChange").onclick=()=>{Lock.set(null);openLockSettings()};
-  if($("lkBio"))$("lkBio").onclick=async()=>{try{const id=await Lock.enrollBio();Lock.set({...c,bio:id});closeSheet();toast("הפתיחה בזיהוי פנים או בטביעת אצבע הופעלה")}catch{toast("לא הצלחנו להפעיל פתיחה בזיהוי פנים")}};
+  if($("lkBio"))$("lkBio").onclick=async()=>{try{const id=await Lock.enrollBio();Lock.set({...c,bio:id});closeSheet();render();toast(`פתיחה ב${BIO} הופעלה`)}catch{toast(`לא הצלחנו להפעיל פתיחה ב${BIO}`)}};
 }
 
 /* ================= settings card ================= */
@@ -581,7 +641,7 @@ function toolsCard(){
    ${row("calendar",ICON.cal,"תזכורות אחריות ביומן","מוסיף ליומן תזכורת חודש לפני שהאחריות נגמרת")}
    ${row("income","💰","הכנסות","משכורת והכנסות נוספות, כדי לראות כמה נשאר")}
    ${row("goalnew","🎯","יעד חיסכון חדש","חופשה, קרן חירום, מחשב חדש")}
-   ${DEMO?"":row("lock",ICON.lock,"נעילת האפליקציה",Lock.cfg()?"פעילה":"כבויה")}
+   ${DEMO?"":row("lock",ICON.lock,"נעילת האפליקציה",Lock.cfg()?(Lock.cfg().bio?"פעילה, עם "+BIO:"פעילה"):"כבויה")}
    ${row("onboard",ICON.play,DEMO?"סיור באפליקציה":"נתוני דוגמה וסיור",DEMO?"המסכים שמסבירים מה יש כאן":"פתיחת גרסת הדגמה עם נתונים, בלי לגעת בנתונים שלכם")}
   </div></section>`;
 }
@@ -593,8 +653,10 @@ document.addEventListener("click",e=>{
   if(a==="income")openIncomes();else if(a==="goalnew")openGoal(null);else if(a==="cats")openCats();
   else if(a==="summary")openSummary(mkey(view)===mkey(new Date())?null:view);else if(a==="import")openImport();else if(a==="calendar")exportCalendar();
   else if(a==="lock")openLockSettings();else if(a==="onboard"){DEMO?showOnboarding():startDemo()}
-  else if(a==="report")printReport(view);
+  else if(a==="report")saveReport(view);
+  else if(a==="install")openInstall();
+  else if(a==="installoff"){try{localStorage.setItem("kupa-install-off","1")}catch{}render();toast("אפשר להוסיף בכל זמן מההגדרות")}
 });
 function statsTools(){
-  return `<div class="btn-row"><button class="btn" data-xact="summary">${ICON.doc} סיכום חודשי</button><button class="btn" data-xact="report">הדפסה / PDF</button></div>`;
+  return `<div class="btn-row"><button class="btn" data-xact="summary">${ICON.doc} סיכום חודשי</button><button class="btn" data-xact="report">${ICON.doc} דוח PDF</button></div>`;
 }

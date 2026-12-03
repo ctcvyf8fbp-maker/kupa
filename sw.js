@@ -1,5 +1,5 @@
-const CACHE = "kupa-v8";
-const SHELL = ["./", "index.html", "app.js", "firebase-config.js", "warranty.js", "extras.js", "charges.js", "scan.js", "fonts.css",
+const CACHE = "kupa-v9";
+const SHELL = ["./", "index.html", "app.js", "firebase-config.js", "warranty.js", "extras.js", "charges.js", "scan.js", "report.js", "fonts.css",
   "vendor/fonts/rubik-hebrew.woff2", "vendor/fonts/rubik-latin.woff2", "vendor/fonts/heebo-hebrew.woff2", "vendor/fonts/heebo-latin.woff2",
   "legal.html", "logo.svg", "manifest.webmanifest", "icon-180.png", "icon-192.png"];
 // Some hosts redirect (for example /index.html to /). A saved copy of a redirected answer can't be

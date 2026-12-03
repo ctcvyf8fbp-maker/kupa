@@ -83,10 +83,18 @@ function cleanMer(m){
   if(m.length<2||/^[\d\s./:-]+$/.test(m)||/(?:^|\s)(?:עסק[הת]|אושרה|בוצעה|בוצע|חויבת?|בכרטיס(?:ך)?)(?:\s|$)/.test(m)||/^(?:ויזה|visa|מאסטרקארד|mastercard|כרטיס|אמריקן|ישראכרט|דיינרס)(?:\s|$)/i.test(m))return"";
   return m.slice(0,60);
 }
+const HE_MON=["ינו","פבר","מר","אפר","מאי","יונ","יול","אוג","ספט","אוק","נוב","דצמ"],EN_MON=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
 function msgDate(T,now=new Date()){
-  const m=T.match(/(?:בתאריך|תאריך|ביום|ב-?)\s*:?\s*(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?(?![\d/])/)
+  let m=T.match(/(?:בתאריך|תאריך|ביום|ב-?)\s*:?\s*(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?(?![\d/])/)
     ||T.match(/(?:^|[^\d.])(\d{1,2})\.(\d{1,2})\.(\d{2,4})(?![\d.])/)
     ||T.match(/(?:^|[^\d/])(\d{1,2})\/(\d{1,2})\/(\d{2,4})(?![\d/])/);
+  if(!m){
+    let x=T.match(/(?:^|[^\d])(\d{1,2})\s+(?:ב|ל)?-?(ינו|פבר|מרץ|מרס|אפר|מאי|יונ|יול|אוג|ספט|אוק|נוב|דצמ)[א-ת]*'?\.?,?\s*(\d{4})?/);
+    if(x)m=[x[0],x[1],HE_MON.findIndex(p=>x[2].startsWith(p))+1,x[3]];
+    else if((x=T.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s*(\d{4})?/i)))m=[x[0],x[2],EN_MON.indexOf(x[1].toLowerCase())+1,x[3]];
+    else if((x=T.match(/\b(\d{1,2})\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,?\s*(\d{4})?/i)))m=[x[0],x[1],EN_MON.indexOf(x[2].toLowerCase())+1,x[3]];
+    else if((x=T.match(/(?:^|[^\d])(20\d\d)-(\d{2})-(\d{2})(?!\d)/)))m=[x[0],x[3],x[2],x[1]];
+  }
   if(!m)return null;
   const d=+m[1],mo=+m[2];let y=m[3]?+m[3]:now.getFullYear();if(y<100)y+=2000;
   let dt=new Date(y,mo-1,d,12);if(dt.getMonth()!==mo-1||dt.getDate()!==d)return null;
@@ -134,7 +142,7 @@ function parseCharge(raw,from=""){
 // a pasted block can hold many messages: blank lines separate them, and so does a new greeting
 function splitMessages(txt){
   const t=String(txt||"").replace(/\r\n?/g,"\n").replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g,"");
-  const START=/^\s*(?:\[[^\]]{4,30}\]\s*)?(?:שלום|היי|הי,|לקוח(?:ה)?\s*יקר|לקוחות\s*יקרים|חשוב\s*מאוד|עסקה\s*בסך|זיהינו|max\b|מקס:|ישראכרט:|כאל:|אמריקן\s*אקספרס:|דיינרס:)/i;
+  const START=/^\s*(?:\[[^\]]{4,30}\]\s*)?(?:שלום|היי|הי,|לקוח(?:ה)?\s*יקר|לקוחות\s*יקרים|חשוב\s*מאוד|עסקה\s*בסך|זיהינו|אפל\s*פיי|apple\s*pay|max\b|מקס:|ישראכרט:|כאל:|אמריקן\s*אקספרס:|דיינרס:)/i;
   const out=[];
   for(const block of t.split(/\n[ \t]*\n+/)){
     let cur=[];
@@ -279,27 +287,49 @@ function openPaste(prefill=""){
   };
   go.onclick=()=>{const msgs=splitMessages(box.value);if(!msgs.length){toast("לא מצאנו הודעות בטקסט");return}previewCharges(msgs)};
 }
+// the text file that a Shortcuts automation fills (Apple Pay payments and charge messages)
+function openMsgFile(){
+  const inp=document.createElement("input");inp.type="file";inp.accept=".txt,text/plain";inp.hidden=true;document.body.append(inp);
+  inp.onchange=async()=>{const f=inp.files[0];inp.remove();if(!f)return;
+    if(f.size>2e6){toast("הקובץ גדול מדי");return}
+    let t=await f.text();if(t.includes("\uFFFD"))t=new TextDecoder("windows-1255").decode(await f.arrayBuffer());
+    const msgs=splitMessages(t);if(!msgs.length){toast("לא מצאנו חיובים בקובץ");return}
+    previewCharges(msgs)};
+  inp.click();
+}
 function openAutoHow(os){
   if(!os)os=/android/i.test(navigator.userAgent)?"android":"iphone";
   const url=location.origin+location.pathname;
   const sms=url+"#sms=";
   const wallet=`${url}#amount=[סכום]&merchant=[סוחר]`;
-  const ios=`<h4 class="howh">תשלום בטלפון (ארנק של אפל)</h4>
-    <ol><li>פותחים את אפליקציית <b>קיצורים</b>, עוברים ל<b>אוטומציה</b> ולוחצים <b>+</b>.</li>
-    <li>בוחרים <b>ארנק</b>, מסמנים את הכרטיסים ובוחרים <b>הפעל מיד</b>.</li>
-    <li>מוסיפים את הפעולה <b>פתח כתובות</b> ומדביקים את הכתובת הזו:</li></ol>
-    <div class="code" id="howWallet">${esc(wallet)}</div>
-    <button class="btn" data-copy="howWallet">העתקת הכתובת</button>
-    <div>במקום <b>[סכום]</b> ו<b>[סוחר]</b> בוחרים את המשתנים „סכום” ו„סוחר”.</div>
-    <h4 class="howh">הודעות מחברת האשראי</h4>
-    <div>האייפון לא נותן לאתרים לקרוא הודעות לבד, אבל אפליקציית קיצורים יכולה לשמור כל הודעת חיוב לקובץ, בלי לפתוח שום דבר:</div>
-    <ol><li>בקיצורים: <b>אוטומציה</b>, <b>+</b>, <b>הודעה</b>. בשדה „ההודעה מכילה” כותבים <b>בסך</b>, ובוחרים <b>הפעל מיד</b>.</li>
-    <li>מוסיפים את הפעולה <b>הוסף לקובץ טקסט</b>: התוכן הוא <b>ההודעה</b>, והקובץ הוא <b>kupa.txt</b> בתיקיית הקיצורים.</li>
-    <li>פעם בכמה ימים נכנסים כאן ל<b>הודעות חיוב</b>, לוחצים <b>פתיחת קובץ הודעות</b> ובוחרים את kupa.txt. חיובים שכבר נרשמו לא יירשמו שוב.</li></ol>
-    <div>מי שמשתמשת בקופה קטנה דרך ספארי, בלי להוסיף למסך הבית, יכולה לרשום כל חיוב מיד: במקום הפעולה מסעיף 2 מוסיפים <b>קידוד כתובת</b> על ההודעה, ואחריה <b>פתח כתובות</b> עם הכתובת הזו ואחריה התוצאה:</div>
-    <div class="code" id="howSms">${esc(sms)}</div>
-    <button class="btn" data-copy="howSms">העתקת הכתובת</button>
-    <div class="howtip">כשהאפליקציה תצא לאפ סטור, ההודעות ייכנסו ישר לאפליקציה, בלי קובץ ובלי ספארי.</div>`;
+  const line="אפל פיי: עסקה בסך [סכום] ב[סוחר] בתאריך [תאריך]";
+  // Shortcuts as it looks in iOS 26. A link would open Safari, whose storage is separate from the app on the
+  // home screen, so the payments go into a text file that the app reads
+  const ios=`<h4 class="howh">כל תשלום באפל פיי</h4>
+    <div>מגדירים פעם אחת, ומאז כל תשלום בהצמדה של הטלפון או השעון נשמר לבד. קניות באינטרנט ותשלום בכרטיס עצמו לא נקלטים כך.</div>
+    <ol><li>פותחים את אפליקציית <b>קיצורים</b>, נכנסים ל<b>פעולות אוטומטיות</b> ולוחצים <b>+</b>.</li>
+    <li>בוחרים <b>ארנק</b>, מסמנים את הכרטיסים, בוחרים <b>הפעל מיד</b> ולוחצים <b>הבא</b>.</li>
+    <li>מוסיפים את הפעולה <b>הוסף לקובץ טקסט</b> (אפשר לחפש אותה), ומדביקים בה את השורה הזו:</li></ol>
+    <div class="code" id="howWallet">${esc(line)}</div>
+    <button class="btn" data-copy="howWallet">העתקת השורה</button>
+    <ol start="4"><li>מחליפים את <b>[סכום]</b> ואת <b>[סוחר]</b> בפרטי העסקה „סכום” ו„סוחר”, ואת <b>[תאריך]</b> ב„תאריך נוכחי”.</li>
+    <li>בשם הקובץ כותבים <b>kupa.txt</b>.</li>
+    <li>פעם בכמה ימים לוחצים כאן על <b>ייבוא מקובץ</b> ובוחרים את kupa.txt (בתיקייה Shortcuts). חיוב שכבר נרשם לא יירשם שוב.</li></ol>
+    <div class="howtip">בפעם הראשונה כדאי לבדוק: משלמים משהו קטן, ואז מייבאים את הקובץ.</div>
+    <h4 class="howh">הודעות SMS מחברת האשראי</h4>
+    <div>אם חברת האשראי שולחת SMS על כל חיוב, גם הוא יכול להיכנס לאותו קובץ:</div>
+    <ol><li>ב<b>פעולות אוטומטיות</b> לוחצים <b>+</b> ובוחרים <b>הודעה</b>. בשדה „ההודעה מכילה” כותבים <b>בסך</b>, ובוחרים <b>הפעל מיד</b>.</li>
+    <li>מוסיפים את הפעולה <b>הוסף לקובץ טקסט</b>: התוכן הוא <b>ההודעה</b>, והקובץ הוא <b>kupa.txt</b>.</li></ol>
+    <div>התראות מהאפליקציה של חברת האשראי (שאינן SMS) האייפון לא מעביר לשום אפליקציה אחרת.</div>
+    <details class="howmore"><summary>פותחים את קופה קטנה בספארי, ולא מהמסך הבית?</summary>
+     <div>אז כל תשלום יכול להירשם מיד, בלי קובץ: בשלב 3 מוסיפים במקום זה את הפעולה <b>פתח כתובות URL</b> עם הכתובת הזו, ומחליפים בה את [סכום] ואת [סוחר]:</div>
+     <div class="code" id="howUrl">${esc(wallet)}</div>
+     <button class="btn" data-copy="howUrl">העתקת הכתובת</button>
+     <div>ובהודעות SMS: מוסיפים <b>קידוד כתובת</b> על ההודעה, ואחריה <b>פתח כתובות URL</b> עם הכתובת הזו ואחריה התוצאה:</div>
+     <div class="code" id="howSms">${esc(sms)}</div>
+     <button class="btn" data-copy="howSms">העתקת הכתובת</button>
+     <div>זה עובד רק בספארי. האפליקציה שבמסך הבית שומרת בנפרד, ולא תראה את מה שנרשם כך.</div></details>
+    <div class="howtip">כשקופה קטנה תצא לאפ סטור, החיובים ייכנסו אליה ישר, בלי קובץ.</div>`;
   const and=`<h4 class="howh">שיתוף מהיר</h4>
     <ol><li>מתקינים את קופה קטנה מכרום: בתפריט בוחרים <b>התקנת אפליקציה</b> או <b>הוספה למסך הבית</b>.</li>
     <li>בהודעה מחברת האשראי: לחיצה ארוכה, <b>שיתוף</b>, ובוחרים <b>קופה קטנה</b>. החיוב נרשם מיד.</li></ol>
@@ -326,7 +356,8 @@ function chargesCard(){
     return `<button class="set-item" data-card="${esc(c.id)}"><div class="si cardsi">${cardChip(c)}</div><div><b>${esc(c.name)}</b><small>${it.length?`החודש: ${it.length===1?"חיוב אחד":it.length+" חיובים"} · ${fmt(sum(it))} ₪`:"אין חיובים החודש"}</small></div>${ICON.chev}</button>`}).join("");
   return `<section class="card"><div class="card-h"><h2>חיובים באשראי</h2></div>
    <div class="howto"><div>אחרי כל קנייה חברת האשראי שולחת הודעה. קופה קטנה קוראת אותה ורושמת לבד את הסכום, העסק, הקטגוריה והכרטיס.</div>
-   <div class="btn-row"><button class="btn primary" data-act="paste">הדבקת הודעות חיוב</button><button class="btn" data-act="autohow">הגדרה אוטומטית</button></div></div>
+   <div class="btn-row"><button class="btn primary" data-act="paste">הדבקת הודעות חיוב</button><button class="btn" data-act="msgfile">ייבוא מקובץ</button><button class="btn" data-act="autohow">הגדרה אוטומטית</button></div>
+   <p class="hint">לא מקבלים הודעות כאלה? אפשר להפעיל אותן באפליקציה או באתר של חברת האשראי, בדרך כלל בהגדרות ההתראות. ואפשר גם <button type="button" class="linkbtn" data-xact="import">לייבא את דף הפירוט</button> פעם בחודש.</p></div>
    <div class="card-h" style="margin-top:16px"><h2>הכרטיסים שלי</h2><button class="more" data-card="new">+ כרטיס</button></div>
    ${cs.length?`<div class="set-list">${rows}</div>`:`<p class="hint" style="margin:0">כל כרטיס שמופיע בהודעת חיוב נוסף לכאן לבד. אפשר להוסיף כמה כרטיסים שרוצים, בלי הגבלה.</p>`}
   </section>`;
