@@ -1,6 +1,6 @@
 "use strict";
 /* ================= reading receipts inside the phone =================
-   Without a Claude key, receipts are read by Tesseract, an open-source text recognition engine
+   Receipts are read by Tesseract, an open-source text recognition engine
    that runs inside the phone (vendor/ocr). The photo never leaves the device. It reads the total,
    the date and the business; the user always sees the result before saving. */
 

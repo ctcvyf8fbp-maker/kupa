@@ -249,7 +249,6 @@ function settingsView(){
   return `${chargesCard()}
   ${DEMO?"":shareCard()}
   ${toolsCard()}
-  ${aiCard()}
   <section class="card"><div class="card-h"><h2>כללי</h2></div><div class="set-list">
     <button class="set-item" data-act="budget"><div class="si"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 9.5c0-1.2 1.3-2 3-2s3 .8 3 2-1.3 1.8-3 2.3-3 1.1-3 2.4 1.3 2 3 2 3-.8 3-2"/></svg></div><div><b>תקציב חודשי</b><small class="num">${S.budget?fmt(S.budget)+" ₪":"לא הוגדר"}</small></div><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 6-6 6 6 6"/></svg></button>
     <button class="set-item" data-act="cats"><div class="si"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></div><div><b>קטגוריות</b><small>${S.cats.length} קטגוריות · הוספה, עריכה ומילות זיהוי</small></div><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 6-6 6 6 6"/></svg></button>
@@ -258,7 +257,7 @@ function settingsView(){
   </div></section>
 
   <section class="card"><div class="card-h"><h2>הנתונים שלך</h2></div><div class="howto">
-    <div>${Sync.on?"הנתונים מסונכרנים עם הבית המשותף, ויש עותק גם במכשיר הזה.":"הכול נשמר במכשיר הזה בלבד. מידע יוצא רק לשירות שאתם מפעילים, כמו קלוד."} מומלץ לגבות מדי פעם, כדי לא לאבד נתונים ולהעביר אותם למכשיר אחר.</div>
+    <div>${Sync.on?"הנתונים מסונכרנים עם הבית המשותף, ויש עותק גם במכשיר הזה.":"הכול נשמר במכשיר הזה בלבד."} מומלץ לגבות מדי פעם, כדי לא לאבד נתונים ולהעביר אותם למכשיר אחר.</div>
     <div class="btn-row"><button class="btn" data-act="csv">ייצוא לאקסל (CSV)</button><button class="btn" data-act="backup">גיבוי לקובץ</button><button class="btn" data-act="restore">שחזור מגיבוי</button></div>
     <button class="btn danger" data-act="wipe">מחיקת כל הנתונים</button>
   </div></section>
@@ -296,7 +295,7 @@ function act(a){
   else if(a==="restore")$("restoreFile").click();
   else if(a==="wipe"){
     if(DEMO)openConfirm("למחוק את נתוני הדוגמה?","הנתונים האמיתיים שלך לא יימחקו.","מחיקה",()=>{S=blank();save();applyTheme();render();toast("נתוני הדוגמה נמחקו")});
-    else openConfirm("למחוק את כל הנתונים?",`כל ההוצאות, הקבלות, המוצרים בכספת וההגדרות יימחקו מהמכשיר הזה, כולל מפתח הגישה לקלוד והנעילה${Sync.on?", ותצאו מהבית המשותף":""}. אי אפשר לבטל את זה. כדאי לגבות קודם.`,"מחיקת הכול",wipeAll)}
+    else openConfirm("למחוק את כל הנתונים?",`כל ההוצאות, הקבלות, המוצרים בכספת וההגדרות יימחקו מהמכשיר הזה, כולל הנעילה${Sync.on?", ותצאו מהבית המשותף":""}. אי אפשר לבטל את זה. כדאי לגבות קודם.`,"מחיקת הכול",wipeAll)}
 }
 async function wipeAll(){
   if(Sync.on&&Sync.db){
@@ -803,7 +802,7 @@ function drawRec(){
   const box=$("fRec");if(!box)return;
   if(!F.rec){box.innerHTML=`<button type="button" id="recAdd">${REC_ICON}צירוף קבלה</button>`;$("recAdd").onclick=()=>openRecPick();return}
   const isPdf=String(F.rec.type).includes("pdf");
-  box.innerHTML=`<div class="recat">${isPdf?'<span class="wpdf">PDF</span>':`<img id="recThumb" alt="">`}<span id="recLbl">${F.rec.reading==="ai"?"קלוד קורא את הקבלה…":F.rec.reading?"קורא את הקבלה…":"קבלה מצורפת"}</span><button type="button" id="recView">הצגה</button><button type="button" id="recDel">הסרה</button></div>`;
+  box.innerHTML=`<div class="recat">${isPdf?'<span class="wpdf">PDF</span>':`<img id="recThumb" alt="">`}<span id="recLbl">${F.rec.reading?"קורא את הקבלה…":"קבלה מצורפת"}</span><button type="button" id="recView">הצגה</button><button type="button" id="recDel">הסרה</button></div>`;
   if(!isPdf){const im=$("recThumb");if(F.rec.preview)im.src=F.rec.preview;else IDB.url(F.rec.rid).then(u=>{if(u&&im.isConnected)im.src=u})}
   $("recView").onclick=()=>{if(F.rec.preview||F.rec.blob){const u=F.rec.preview||URL.createObjectURL(F.rec.blob);openUrl(u)}else IDB.url(F.rec.rid).then(u=>u?openUrl(u):toast("הקבלה לא נמצאה במכשיר הזה"))};
   $("recDel").onclick=()=>{F.rec=null;drawRec()};
@@ -817,23 +816,15 @@ async function attachRec(file){
   const blob=await prepReceipt(file);
   if(!blob){toast("אפשר לצרף רק תמונה (JPG או PNG) או PDF");return}
   const me=F,date0=F.date;
-  // with a Claude key Claude reads it; without one, a photo is read inside the phone (scan.js)
-  const how=parseFloat(F.amount)?"":AI.has()&&AI_MEDIA.test(blob.type)?"ai":/^image\//.test(blob.type)?"ocr":"";
+  // a photo is read inside the phone (scan.js) and never leaves it; a PDF is attached as is
+  const how=parseFloat(F.amount)?"":/^image\//.test(blob.type)?"ocr":"";
   F.rec={blob,type:blob.type,preview:blob.type.startsWith("image/")?URL.createObjectURL(blob):null,reading:how};
   drawRec();
   if(!how)return;
   const mine=()=>F===me&&F.rec&&F.rec.blob===blob;
   try{
-    let r;
-    if(how==="ai"){
-      const b64=await blobToB64(blob);const isPdf=F.rec.type==="application/pdf";
-      const src={type:"base64",media_type:F.rec.type,data:b64};
-      r=await AI.json([isPdf?{type:"document",source:src}:{type:"image",source:src},{type:"text",text:"This is a store receipt, usually Israeli (Hebrew, ILS). Return the total amount paid, the business name as it is commonly known (e.g. \"שופרסל\", not the legal company name), and the date as YYYY-MM-DD (Israeli receipts write DD/MM/YY), or \"\" if not visible. Set isReceipt to false if this is not a receipt."}],
-        {type:"object",additionalProperties:false,required:["isReceipt","total","merchant","date"],properties:{isReceipt:{type:"boolean"},total:{type:"number"},merchant:{type:"string"},date:{type:"string"}}},"low");
-    }else{
-      const f=await scanReceipt(blob,m=>{const l=$("recLbl");if(mine()&&l)l.textContent=ocrLabel(m)});
-      r={isReceipt:!!(f.total||f.merchant),total:f.total,merchant:f.merchant,date:f.date};
-    }
+    const f=await scanReceipt(blob,m=>{const l=$("recLbl");if(mine()&&l)l.textContent=ocrLabel(m)});
+    const r={isReceipt:!!(f.total||f.merchant),total:f.total,merchant:f.merchant,date:f.date};
     if(!mine())return;
     F.rec.reading=false;
     if(r.isReceipt){
@@ -842,8 +833,8 @@ async function attachRec(file){
       if(r.date&&!isNaN(parseD(r.date))&&r.date<=today()&&F.date===date0){F.date=r.date;$("fDate").value=r.date}
     }
     drawRec();
-    $("recLbl").textContent=!r.isReceipt?(how==="ai"?"קבלה מצורפת":"לא הצלחנו לקרוא. הקבלה צורפה, ממלאים ידנית"):how==="ai"?"הקבלה צורפה והפרטים מולאו":"מולא מהקבלה. כדאי לבדוק שזה נכון";
-  }catch(e){if(mine()){F.rec.reading=false;drawRec();if(how==="ocr")$("recLbl").textContent="לא הצלחנו לקרוא. הקבלה צורפה, ממלאים ידנית"}}
+    $("recLbl").textContent=r.isReceipt?"מולא מהקבלה. כדאי לבדוק שזה נכון":"לא הצלחנו לקרוא. הקבלה צורפה, ממלאים ידנית";
+  }catch(e){if(mine()){F.rec.reading=false;drawRec();$("recLbl").textContent="לא הצלחנו לקרוא. הקבלה צורפה, ממלאים ידנית"}}
 }
 function openUrl(u){const a=document.createElement("a");a.href=u;a.target="_blank";a.rel="noopener";document.body.append(a);a.click();a.remove()}
 async function openReceipt(rid,type,title){

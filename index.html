@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!-- Security policy: the page may run only its own scripts (plus Google's Firebase SDK for the shared household,
      and WebAssembly for the receipt scanner's engine in vendor/ocr), and may talk only to the services the app uses:
-     Claude (with the user's own key), exchange rates, and Firebase. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.anthropic.com https://api.frankfurter.dev https://api.frankfurter.app https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+     exchange rates and Firebase. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.frankfurter.dev https://api.frankfurter.app https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>קופה קטנה</title>
 <meta name="description" content="ניהול הוצאות יומי: רישום בשנייה, זיהוי קטגוריה אוטומטי, תקציב וסטטיסטיקות.">
 <meta name="theme-color" content="#f3f4f8" media="(prefers-color-scheme: light)">
@@ -458,7 +458,6 @@ a.set-item{color:inherit;text-decoration:none}
 .wkv{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;margin:14px 0 0;font-size:15px}
 .wkv dt{color:var(--muted)}
 .wkv dd{margin:0;font-weight:500;min-width:0;overflow-wrap:anywhere}
-.wtips{margin-top:12px;background:var(--accent-soft);border-radius:16px;padding:14px;font-size:15px;white-space:pre-wrap}
 @media (max-width:420px){.wform{grid-template-columns:1fr}}
 
 /* toast */

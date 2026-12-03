@@ -106,7 +106,7 @@ function buildDemo(){
 }
 
 /* ================= onboarding ================= */
-const TERMS_V="2026-12-03";
+const TERMS_V="2026-12-03b";
 function maybeOnboard(){
   if(DEMO)return;
   let seen=false;try{seen=localStorage.getItem("kupa-onboarded")==="1"}catch{}
@@ -120,7 +120,7 @@ function legalNotice(){
     // busy right now (a sheet, another message, or the lock screen): try again on the next launch
     if($("sheet").classList.contains("on")||$("toast").classList.contains("on")||$("lockScr"))return;
     try{localStorage.setItem("kupa-terms",TERMS_V)}catch{}
-    toast("נוספו לאפליקציה תנאי שימוש ומדיניות פרטיות","לקריאה",()=>openUrl("legal.html"));
+    toast(v?"מדיניות הפרטיות ותנאי השימוש עודכנו":"נוספו לאפליקציה תנאי שימוש ומדיניות פרטיות","לקריאה",()=>openUrl("legal.html"));
   },1500);
 }
 function showOnboarding(){
@@ -321,16 +321,8 @@ function openSummary(d){
    <span class="label">לאן הלך הכסף</span><div class="mlist">${s.cats.slice(0,6).map(c=>`<div><span>${esc(c.icon)} ${esc(c.name)}${c.budget&&c.v>c.budget?' <em style="color:var(--bad)">חריגה</em>':""}</span><b class="num">${fmt(c.v)} ₪</b></div>`).join("")}</div>
    ${s.grew&&s.grew.diff>50?`<div class="insight" style="margin-top:12px"><div class="ii">↑</div><div>הקטגוריה שהכי גדלה: <b>${esc(s.grew.name)}</b>, עם <bdi>${fmt(s.grew.diff)} ₪</bdi> יותר מ${MONTHS[s.pm.getMonth()]}.</div></div>`:""}
    ${s.biggest?`<div class="insight" style="margin-top:8px"><div class="ii">★</div><div>ההוצאה הכי גדולה: <b>${esc(s.biggest.merchant||catOf(s.biggest.cat).name)}</b>, <bdi>${fmt2(s.biggest.amount)} ₪</bdi>.</div></div>`:""}
-   <div id="sumAi"></div>
-   <div class="btn-row" style="margin-top:14px">${AI.has()?'<button class="btn primary" id="sumAiBtn">3 טיפים מקלוד</button>':""}<button class="btn" id="sumPrint">דוח להדפסה / PDF</button></div>`);
+   <div class="btn-row" style="margin-top:14px"><button class="btn" id="sumPrint">דוח להדפסה / PDF</button></div>`);
   $("sumPrint").onclick=()=>printReport(d);
-  if($("sumAiBtn"))$("sumAiBtn").onclick=async()=>{
-    const box=$("sumAi");box.innerHTML='<div class="wtips">קלוד חושב…</div>';
-    const facts={month:MONTHS[d.getMonth()],total:Math.round(s.total),previousMonth:Math.round(s.ptotal),income:Math.round(s.inc),budget:s.budget,categories:s.cats.map(c=>({name:c.name,spent:Math.round(c.v),lastMonth:Math.round(c.pv),budget:c.budget||null})),topMerchants:s.top.map(t=>({name:t.m,total:Math.round(t.t),visits:t.n})),subscriptions:detectSubs().map(x=>({name:x.m,monthly:x.amount}))};
-    try{await AI.stream(`An Israeli household's spending summary (ILS): ${JSON.stringify(facts)}
-Give exactly 3 short, specific, practical tips in Hebrew to spend smarter next month, based only on these numbers. Plain text, one tip per line, start each line with "•", no other formatting. Be warm, not preachy.`,t=>{const el=box.querySelector(".wtips");if(el)el.textContent=t},"low")}
-    catch(e){box.innerHTML=`<div class="wtips">${esc(AI.err(e))}</div>`}
-  };
 }
 
 /* ================= printable report ================= */
@@ -503,13 +495,11 @@ function parseVoiceLocal(t){
   if(mm)merchant=mm[1].replace(/^(שקל|שקלים|ש"ח)\s*/,"").replace(/\s(שקל|שקלים)$/,"").trim();
   return{amount,merchant,method};
 }
-async function applyVoice(t){
-  let r=parseVoiceLocal(t);
-  if(AI.has()){try{const a=await AI.json(`A user dictated an expense in Hebrew: ${JSON.stringify(t)}. Extract amount in the stated currency (number, 0 if none), the business name as commonly written (or ""), payment method (credit, cash, bit, transfer, or "" if not said), and a short note if they said what they bought (or "").`,{type:"object",additionalProperties:false,required:["amount","merchant","method","note"],properties:{amount:{type:"number"},merchant:{type:"string"},method:{type:"string",enum:["credit","cash","bit","transfer",""]},note:{type:"string"}}},"low");r={amount:a.amount||r.amount,merchant:a.merchant||r.merchant,method:a.method||r.method,note:a.note}}catch{}}
+function applyVoice(t){
+  const r=parseVoiceLocal(t);
   if(r.amount){F.amount=String(Math.round(r.amount*100)/100)}
   if(r.merchant){F.merchant=r.merchant;$("fMer").value=r.merchant;$("fMer").oninput()}
   if(r.method){F.method=r.method;drawMethod()}
-  if(r.note){F.note=r.note;$("fNote").value=r.note}
   drawAmount();
   if(!r.amount)toast("לא שמענו סכום. אפשר להקליד אותו");
 }
@@ -575,7 +565,7 @@ async function openLockSettings(){
       ${bioOk?'<label class="wcheck" style="margin-top:10px"><input type="checkbox" id="lkBioC" checked><span>לפתוח גם בזיהוי פנים או בטביעת אצבע</span></label>':""}<button class="save" id="lkSave">הפעלת הנעילה</button>`}`);
   if($("lkSave"))$("lkSave").onclick=async()=>{const p=$("lkPin").value,p2=$("lkPin2").value;if(!/^\d{4}$/.test(p)){toast("הקוד צריך להיות 4 ספרות");return}if(p!==p2){toast("הקודים לא זהים");return}
     const salt=uid();const cfg={salt,hash:await Lock.hash(p,salt)};
-    if($("lkBioC")&&$("lkBioC").checked){try{cfg.bio=await Lock.enrollBio()}catch{toast("הפתיחה בזיהוי פנים לא הופעלה. הקוד עדיין פעיל")}}
+    if($("lkBioC")&&$("lkBioC").checked){try{cfg.bio=await Lock.enrollBio()}catch{toast("הפתיחה בזיהוי פנים או בטביעת אצבע לא הופעלה. הקוד עדיין פעיל")}}
     Lock.set(cfg);closeSheet();render();toast("הנעילה הופעלה")};
   if($("lkOff"))$("lkOff").onclick=()=>{Lock.set(null);closeSheet();render();toast("הנעילה בוטלה")};
   if($("lkChange"))$("lkChange").onclick=()=>{Lock.set(null);openLockSettings()};
@@ -591,7 +581,7 @@ function toolsCard(){
    ${row("calendar",ICON.cal,"תזכורות אחריות ביומן","מוסיף ליומן תזכורת חודש לפני שהאחריות נגמרת")}
    ${row("income","💰","הכנסות","משכורת והכנסות נוספות, כדי לראות כמה נשאר")}
    ${row("goalnew","🎯","יעד חיסכון חדש","חופשה, קרן חירום, מחשב חדש")}
-   ${DEMO?"":row("lock",ICON.lock,"נעילה בקוד או בזיהוי פנים",Lock.cfg()?"פעילה":"כבויה")}
+   ${DEMO?"":row("lock",ICON.lock,"נעילת האפליקציה",Lock.cfg()?"פעילה":"כבויה")}
    ${row("onboard",ICON.play,DEMO?"סיור באפליקציה":"נתוני דוגמה וסיור",DEMO?"המסכים שמסבירים מה יש כאן":"פתיחת גרסת הדגמה עם נתונים, בלי לגעת בנתונים שלכם")}
   </div></section>`;
 }
