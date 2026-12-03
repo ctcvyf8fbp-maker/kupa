@@ -57,7 +57,7 @@ function buildDemo(){
     if(d.getDate()===14||d.getDate()===27)add(day,between(40,190),"health","סופר פארם");
     if(d.getDate()===18)add(day,between(90,150),"fun",pick(["סינמה סיטי","יס פלאנט","בר הבירה"]));
     if(d.getDate()===22&&rnd()<.7)add(day,between(150,390),"shop",pick(["זארה","קסטרו","H&M","טרמינל X"]));
-    if(d.getDate()===7)add(day,11.9,"fun","אפל iCloud");
+    if(d.getDate()===7)add(day,11.9,"fun","אפל אייקלאוד");
     if(d.getDate()===16)add(day,monthsAgo(d)<=(now.getDate()>=16?0:1)?44.9:39.9,"fun","דיסני פלוס");
     if(d.getDate()===25&&rnd()<.6)add(day,between(220,340),"kids",pick(["חוג כדורגל","צעצועי שילב"]),{method:"bit"});
     if(d.getDate()===11&&rnd()<.7)add(day,between(40,120),"gift",pick(["מתנה ליום הולדת","פרחי הגן"]),{method:"bit"});
@@ -322,10 +322,10 @@ function openSummary(d){
    ${s.grew&&s.grew.diff>50?`<div class="insight" style="margin-top:12px"><div class="ii">↑</div><div>הקטגוריה שהכי גדלה: <b>${esc(s.grew.name)}</b>, עם <bdi>${fmt(s.grew.diff)} ₪</bdi> יותר מ${MONTHS[s.pm.getMonth()]}.</div></div>`:""}
    ${s.biggest?`<div class="insight" style="margin-top:8px"><div class="ii">★</div><div>ההוצאה הכי גדולה: <b>${esc(s.biggest.merchant||catOf(s.biggest.cat).name)}</b>, <bdi>${fmt2(s.biggest.amount)} ₪</bdi>.</div></div>`:""}
    <div id="sumAi"></div>
-   <div class="btn-row" style="margin-top:14px">${AI.has()?'<button class="btn primary" id="sumAiBtn">3 טיפים מ-Claude</button>':""}<button class="btn" id="sumPrint">דוח להדפסה / PDF</button></div>`);
+   <div class="btn-row" style="margin-top:14px">${AI.has()?'<button class="btn primary" id="sumAiBtn">3 טיפים מקלוד</button>':""}<button class="btn" id="sumPrint">דוח להדפסה / PDF</button></div>`);
   $("sumPrint").onclick=()=>printReport(d);
   if($("sumAiBtn"))$("sumAiBtn").onclick=async()=>{
-    const box=$("sumAi");box.innerHTML='<div class="wtips">Claude חושב…</div>';
+    const box=$("sumAi");box.innerHTML='<div class="wtips">קלוד חושב…</div>';
     const facts={month:MONTHS[d.getMonth()],total:Math.round(s.total),previousMonth:Math.round(s.ptotal),income:Math.round(s.inc),budget:s.budget,categories:s.cats.map(c=>({name:c.name,spent:Math.round(c.v),lastMonth:Math.round(c.pv),budget:c.budget||null})),topMerchants:s.top.map(t=>({name:t.m,total:Math.round(t.t),visits:t.n})),subscriptions:detectSubs().map(x=>({name:x.m,monthly:x.amount}))};
     try{await AI.stream(`An Israeli household's spending summary (ILS): ${JSON.stringify(facts)}
 Give exactly 3 short, specific, practical tips in Hebrew to spend smarter next month, based only on these numbers. Plain text, one tip per line, start each line with "•", no other formatting. Be warm, not preachy.`,t=>{const el=box.querySelector(".wtips");if(el)el.textContent=t},"low")}
@@ -416,7 +416,7 @@ function isDup(t){
 }
 function openImport(){
   openSheet(`<div class="sheet-h"><h3 id="sheetTitle">ייבוא דף פירוט אשראי</h3>${xBtn}</div>
-   <div class="howto"><div>מורידים מאתר חברת האשראי (ישראכרט, מקס, כאל, אמריקן אקספרס) את פירוט העסקאות כקובץ <b>Excel</b> או <b>CSV</b>, ומעלים אותו כאן. כל העסקאות ייכנסו בבת אחת, עם קטגוריות, ובלי כפילויות עם מה שכבר רשמתם.</div>
+   <div class="howto"><div>מורידים מאתר חברת האשראי (ישראכרט, מקס, כאל, אמריקן אקספרס) את פירוט העסקאות כקובץ <b>אקסל</b> או <b>CSV</b>, ומעלים אותו כאן. כל העסקאות ייכנסו בבת אחת, עם קטגוריות, ובלי כפילויות עם מה שכבר רשמתם.</div>
    <div class="wdrop" id="impDrop"><div>${ICON.up}</div><div>גוררים לכאן את הקובץ או בוחרים אותו</div><button class="btn primary" id="impPick">בחירת קובץ</button></div>
    <div>הקובץ נקרא רק בתוך הטלפון שלכם, ולא נשלח לשום מקום.</div></div>
    <input type="file" id="impIn" accept=".xlsx,.xls,.csv,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>`);
@@ -548,7 +548,7 @@ const Lock={
     if($("lockScr"))return;const c=this.cfg();let pin="";
     const el=document.createElement("div");el.id="lockScr";el.className="lock";
     el.innerHTML=`<svg viewBox="0 0 100 100" width="64" height="64" aria-hidden="true"><use href="#logo"/></svg><h2>קופה קטנה</h2><p id="lockMsg">מקלידים את הקוד</p><div class="pin-dots" id="pinDots">${"<i></i>".repeat(4)}</div>
-     <div class="keypad lockpad">${["1","2","3","4","5","6","7","8","9",c.bio?"bio":"","0","⌫"].map(k=>k?`<button type="button" data-lk="${k}" aria-label="${k==="bio"?"Face ID":k==="⌫"?"מחיקה":k}">${k==="bio"?'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M9 9v1M15 9v1M12 9v4h-1M9 16c1.7 1.3 4.3 1.3 6 0"/></svg>':k}</button>`:"<span></span>").join("")}</div>
+     <div class="keypad lockpad">${["1","2","3","4","5","6","7","8","9",c.bio?"bio":"","0","⌫"].map(k=>k?`<button type="button" data-lk="${k}" aria-label="${k==="bio"?"זיהוי פנים או טביעת אצבע":k==="⌫"?"מחיקה":k}">${k==="bio"?'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M9 9v1M15 9v1M12 9v4h-1M9 16c1.7 1.3 4.3 1.3 6 0"/></svg>':k}</button>`:"<span></span>").join("")}</div>
      <button class="lock-forgot" id="lockForgot">שכחתי את הקוד</button>`;
     document.body.append(el);document.body.style.overflow="hidden";
     const dots=()=>el.querySelectorAll("#pinDots i").forEach((d,i)=>d.classList.toggle("on",i<pin.length));
@@ -569,29 +569,29 @@ const Lock={
 async function openLockSettings(){
   const c=Lock.cfg();const bioOk=await Lock.bioAvailable();
   openSheet(`<div class="sheet-h"><h3 id="sheetTitle">נעילת האפליקציה</h3>${xBtn}</div>
-   <p class="hint" style="margin:0">כשהנעילה פעילה, צריך להקליד קוד בכל פתיחה ואחרי דקה ברקע.${bioOk?" אפשר גם לפתוח עם Face ID או טביעת אצבע.":""} הנעילה שומרת מפני מי שמחזיק את הטלפון, אבל היא לא מצפינה את הנתונים.</p>
-   ${c?`<div class="btn-row" style="margin-top:14px">${bioOk&&!c.bio?'<button class="btn primary" id="lkBio">הפעלת Face ID</button>':""}<button class="btn" id="lkChange">החלפת קוד</button><button class="btn danger" id="lkOff">ביטול הנעילה</button></div>`
+   <p class="hint" style="margin:0">כשהנעילה פעילה, צריך להקליד קוד בכל פתיחה ואחרי דקה ברקע.${bioOk?" אפשר גם לפתוח בזיהוי פנים או בטביעת אצבע.":""} הנעילה שומרת מפני מי שמחזיק את הטלפון, אבל היא לא מצפינה את הנתונים.</p>
+   ${c?`<div class="btn-row" style="margin-top:14px">${bioOk&&!c.bio?'<button class="btn primary" id="lkBio">פתיחה בזיהוי פנים או טביעת אצבע</button>':""}<button class="btn" id="lkChange">החלפת קוד</button><button class="btn danger" id="lkOff">ביטול הנעילה</button></div>`
      :`<label class="label" for="lkPin">קוד בן 4 ספרות</label><label class="field" style="margin-top:6px"><input id="lkPin" inputmode="numeric" maxlength="4" type="password" dir="ltr" style="letter-spacing:.5em;text-align:center"></label><label class="field"><input id="lkPin2" inputmode="numeric" maxlength="4" type="password" dir="ltr" placeholder="שוב, לאימות" style="letter-spacing:.5em;text-align:center"></label>
-      ${bioOk?'<label class="wcheck" style="margin-top:10px"><input type="checkbox" id="lkBioC" checked><span>לפתוח גם עם Face ID / טביעת אצבע</span></label>':""}<button class="save" id="lkSave">הפעלת הנעילה</button>`}`);
+      ${bioOk?'<label class="wcheck" style="margin-top:10px"><input type="checkbox" id="lkBioC" checked><span>לפתוח גם בזיהוי פנים או בטביעת אצבע</span></label>':""}<button class="save" id="lkSave">הפעלת הנעילה</button>`}`);
   if($("lkSave"))$("lkSave").onclick=async()=>{const p=$("lkPin").value,p2=$("lkPin2").value;if(!/^\d{4}$/.test(p)){toast("הקוד צריך להיות 4 ספרות");return}if(p!==p2){toast("הקודים לא זהים");return}
     const salt=uid();const cfg={salt,hash:await Lock.hash(p,salt)};
-    if($("lkBioC")&&$("lkBioC").checked){try{cfg.bio=await Lock.enrollBio()}catch{toast("Face ID לא הופעל. הקוד עדיין פעיל")}}
+    if($("lkBioC")&&$("lkBioC").checked){try{cfg.bio=await Lock.enrollBio()}catch{toast("הפתיחה בזיהוי פנים לא הופעלה. הקוד עדיין פעיל")}}
     Lock.set(cfg);closeSheet();render();toast("הנעילה הופעלה")};
   if($("lkOff"))$("lkOff").onclick=()=>{Lock.set(null);closeSheet();render();toast("הנעילה בוטלה")};
   if($("lkChange"))$("lkChange").onclick=()=>{Lock.set(null);openLockSettings()};
-  if($("lkBio"))$("lkBio").onclick=async()=>{try{const id=await Lock.enrollBio();Lock.set({...c,bio:id});closeSheet();toast("Face ID הופעל")}catch{toast("לא הצלחנו להפעיל Face ID")}};
+  if($("lkBio"))$("lkBio").onclick=async()=>{try{const id=await Lock.enrollBio();Lock.set({...c,bio:id});closeSheet();toast("הפתיחה בזיהוי פנים או בטביעת אצבע הופעלה")}catch{toast("לא הצלחנו להפעיל פתיחה בזיהוי פנים")}};
 }
 
 /* ================= settings card ================= */
 function toolsCard(){
   const row=(act,ic,t,s)=>`<button class="set-item" data-xact="${act}"><div class="si">${ic}</div><div><b>${t}</b><small>${s}</small></div>${ICON.chev}</button>`;
   return `<section class="card"><div class="card-h"><h2>כלים</h2></div><div class="set-list">
-   ${row("import",ICON.up,"ייבוא דף פירוט אשראי","Excel או CSV מישראכרט, מקס, כאל")}
+   ${row("import",ICON.up,"ייבוא דף פירוט אשראי","אקסל או CSV מישראכרט, מקס, כאל")}
    ${row("summary",ICON.doc,"סיכום חודשי ודוח PDF",`הסיכום של ${MONTHS[new Date(new Date().getFullYear(),new Date().getMonth()-1,1).getMonth()]}, והדפסה או שמירה כ-PDF`)}
    ${row("calendar",ICON.cal,"תזכורות אחריות ביומן","מוסיף ליומן תזכורת חודש לפני שהאחריות נגמרת")}
    ${row("income","💰","הכנסות","משכורת והכנסות נוספות, כדי לראות כמה נשאר")}
    ${row("goalnew","🎯","יעד חיסכון חדש","חופשה, קרן חירום, מחשב חדש")}
-   ${DEMO?"":row("lock",ICON.lock,"נעילה בקוד או Face ID",Lock.cfg()?"פעילה":"כבויה")}
+   ${DEMO?"":row("lock",ICON.lock,"נעילה בקוד או בזיהוי פנים",Lock.cfg()?"פעילה":"כבויה")}
    ${row("onboard",ICON.play,DEMO?"סיור באפליקציה":"נתוני דוגמה וסיור",DEMO?"המסכים שמסבירים מה יש כאן":"פתיחת גרסת הדגמה עם נתונים, בלי לגעת בנתונים שלכם")}
   </div></section>`;
 }

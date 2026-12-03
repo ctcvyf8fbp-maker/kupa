@@ -258,7 +258,7 @@ function settingsView(){
   </div></section>
 
   <section class="card"><div class="card-h"><h2>הנתונים שלך</h2></div><div class="howto">
-    <div>${Sync.on?"הנתונים מסונכרנים עם הבית המשותף, ויש עותק גם במכשיר הזה.":"הכול נשמר במכשיר הזה בלבד. מידע יוצא רק לשירות שאתם מפעילים, כמו Claude."} מומלץ לגבות מדי פעם, כדי לא לאבד נתונים ולהעביר אותם למכשיר אחר.</div>
+    <div>${Sync.on?"הנתונים מסונכרנים עם הבית המשותף, ויש עותק גם במכשיר הזה.":"הכול נשמר במכשיר הזה בלבד. מידע יוצא רק לשירות שאתם מפעילים, כמו קלוד."} מומלץ לגבות מדי פעם, כדי לא לאבד נתונים ולהעביר אותם למכשיר אחר.</div>
     <div class="btn-row"><button class="btn" data-act="csv">ייצוא לאקסל (CSV)</button><button class="btn" data-act="backup">גיבוי לקובץ</button><button class="btn" data-act="restore">שחזור מגיבוי</button></div>
     <button class="btn danger" data-act="wipe">מחיקת כל הנתונים</button>
   </div></section>
@@ -296,7 +296,7 @@ function act(a){
   else if(a==="restore")$("restoreFile").click();
   else if(a==="wipe"){
     if(DEMO)openConfirm("למחוק את נתוני הדוגמה?","הנתונים האמיתיים שלך לא יימחקו.","מחיקה",()=>{S=blank();save();applyTheme();render();toast("נתוני הדוגמה נמחקו")});
-    else openConfirm("למחוק את כל הנתונים?",`כל ההוצאות, הקבלות, המוצרים בכספת וההגדרות יימחקו מהמכשיר הזה, כולל מפתח ה-API והנעילה${Sync.on?", ותצאו מהבית המשותף":""}. אי אפשר לבטל את זה. כדאי לגבות קודם.`,"מחיקת הכול",wipeAll)}
+    else openConfirm("למחוק את כל הנתונים?",`כל ההוצאות, הקבלות, המוצרים בכספת וההגדרות יימחקו מהמכשיר הזה, כולל מפתח הגישה לקלוד והנעילה${Sync.on?", ותצאו מהבית המשותף":""}. אי אפשר לבטל את זה. כדאי לגבות קודם.`,"מחיקת הכול",wipeAll)}
 }
 async function wipeAll(){
   if(Sync.on&&Sync.db){

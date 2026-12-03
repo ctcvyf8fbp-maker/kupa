@@ -85,14 +85,14 @@ const AI={
   async test(){const c=await this.client();await c.models.list({limit:1})},
   err(e){
     const A=this.A;
-    if(e&&e.code==="refusal")return"Claude לא יכול לענות על הבקשה הזו.";
-    if(A&&e instanceof A.AuthenticationError)return"מפתח ה-API לא תקין. בדקו אותו בהגדרות.";
+    if(e&&e.code==="refusal")return"קלוד לא יכול לענות על הבקשה הזו.";
+    if(A&&e instanceof A.AuthenticationError)return"מפתח הגישה לקלוד לא תקין. בדקו אותו בהגדרות.";
     if(A&&e instanceof A.PermissionDeniedError)return"למפתח הזה אין הרשאה. בדקו אותו בהגדרות.";
     if(A&&e instanceof A.RateLimitError)return"יותר מדי בקשות כרגע. נסו שוב בעוד דקה.";
-    if(A&&e instanceof A.BadRequestError&&/credit|billing/i.test(e.message||""))return"נגמרה היתרה בחשבון ה-API. אפשר להטעין ב-console.anthropic.com.";
-    if(A&&e instanceof A.APIConnectionError)return"אין חיבור ל-Claude. בדקו את האינטרנט.";
-    if(!A)return"לא הצלחנו לטעון את החיבור ל-Claude. בדקו את האינטרנט.";
-    return"Claude לא זמין כרגע. נסו שוב.";
+    if(A&&e instanceof A.BadRequestError&&/credit|billing/i.test(e.message||""))return"נגמרה היתרה בחשבון של קלוד. אפשר להטעין באתר console.anthropic.com.";
+    if(A&&e instanceof A.APIConnectionError)return"אין חיבור לקלוד. בדקו את האינטרנט.";
+    if(!A)return"לא הצלחנו לטעון את החיבור לקלוד. בדקו את האינטרנט.";
+    return"קלוד לא זמין כרגע. נסו שוב.";
   }
 };
 
@@ -142,12 +142,12 @@ function warrantyView(){
   let shown=wFilter==="arch"?items.filter(i=>i.archived).map(i=>[i,wStatus(i)]):st.filter(([,s])=>wFilter==="all"||(wFilter==="gone"?(s.key==="gone"||s.key==="none"):s.key===wFilter));
   const rank=s=>s.key==="soon"?0:s.key==="ok"?1:2;
   shown.sort((a,b)=>rank(a[1])-rank(b[1])||(a[1].left??1e9)-(b[1].left??1e9)||String(b[0].date).localeCompare(String(a[0].date)));
-  const hero=`<section class="hero whero"><div class="eyebrow">איפה האחריות שלי?</div><h2 class="wtitle">What Did I Buy?</h2>
+  const hero=`<section class="hero whero"><div class="eyebrow">איפה האחריות שלי?</div><h2 class="wtitle">מה קניתי?</h2>
     <form class="wask" id="wAsk" autocomplete="off"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/></svg><input id="wAskIn" placeholder="${AI.has()?"שאלו: מתי קניתי את מכונת הקפה?":"חיפוש: מכונת כביסה, מקרר, טלוויזיה…"}" aria-label="חיפוש בקניות" enterkeyhint="search"><button type="submit">${AI.has()?"שאלה":"חיפוש"}</button></form>
     <div class="hero-stats"><div><small>מוצרים</small><b class="num">${live.length}</b></div><div><small>באחריות עכשיו</small><b class="num">${active.length}</b></div><div><small>שווי מוגן</small><b class="num">${fmt(active.reduce((a,[i])=>a+(+i.price||0),0))} ₪</b></div></div></section>`;
   const add=`<div class="quick"><button class="pay" data-wact="scan"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg></div><span>צילום חשבונית<small>${AI.has()?"קלוד ימלא את הפרטים":"הפרטים ימולאו מהצילום"}</small></span></button>
     <button class="cash" data-wact="manual"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>ידנית</button></div>`;
-  const ans=`<section class="card wanswer" id="wAnswer" hidden aria-live="polite"><div class="card-h"><h2>${AI.has()?"התשובה של Claude":"תוצאות"}</h2><button class="x" id="wAnsX" aria-label="סגירה"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><p id="wAnsText"></p><div class="wlist" id="wAnsItems"></div></section>`;
+  const ans=`<section class="card wanswer" id="wAnswer" hidden aria-live="polite"><div class="card-h"><h2>${AI.has()?"התשובה של קלוד":"תוצאות"}</h2><button class="x" id="wAnsX" aria-label="סגירה"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><p id="wAnsText"></p><div class="wlist" id="wAnsItems"></div></section>`;
   const alerts=wAlertsHTML(5);
   const fl=[["all","הכול"],["soon","נגמרת בקרוב"],["ok","באחריות"],["gone","בלי אחריות"],["arch","ארכיון"]];
   const filters=items.length?`<div class="filters">${fl.filter(([k])=>k==="all"||counts[k]).map(([k,l])=>`<button class="fchip" data-wf="${k}" aria-pressed="${wFilter===k}">${l} <span class="num" style="opacity:.6">${counts[k]}</span></button>`).join("")}</div>`:"";
@@ -314,7 +314,7 @@ function openItem(id){
   if($("wHelp"))$("wHelp").onclick=()=>wHelp(i,s);
 }
 async function wHelp(i,s){
-  const box=$("wTips");box.innerHTML='<div class="wtips">Claude חושב…</div>';
+  const box=$("wTips");box.innerHTML='<div class="wtips">קלוד חושב…</div>';
   const facts={product:i.name,brand:i.brand,model:i.model,store:i.store,purchased:i.date,priceILS:i.price,warrantyMonths:i.warrantyMonths,warrantyEnds:s.end?iso(s.end):null,daysLeft:s.left,returnDaysLeft:s.retLeft,notes:i.notes,today:today()};
   const prompt=`The user lives in Israel and owns this product: ${JSON.stringify(facts)}.
 ${s.key==="gone"?"The warranty has ended. Give practical options: repair labs, whether Israeli consumer law (חוק הגנת הצרכן, תקנות אחריות ושירות לאחר מכירה) may still help, extended warranty, or what to check before buying a replacement.":"Explain concretely how to claim the warranty: who to contact (usually the official importer, יבואן רשמי, not the store), what to bring (receipt, serial number), and relevant Israeli consumer rights such as the 14-day cancellation right where it applies."}
@@ -337,7 +337,7 @@ async function askVault(q){
   const showLocal=msg=>{txt.textContent=msg;its.innerHTML=local.map(wCard).join("");bindWarrantyList(its)};
   if(!AI.has())return showLocal(local.length?(local.length===1?"נמצא מוצר אחד:":`נמצאו ${local.length} מוצרים:`):"לא נמצא מוצר מתאים. נסו מילה אחרת.");
   if(!items.length){txt.textContent="הכספת עוד ריקה. אחרי שתוסיפו קניות אפשר לשאול עליהן כל שאלה.";return}
-  txt.textContent="Claude מחפש בכספת…";
+  txt.textContent="קלוד מחפש בכספת…";
   const data=items.slice(0,400).map(i=>{const s=wStatus(i);return{id:i.id,name:i.name,brand:i.brand,model:i.model,store:i.store,date:i.date,price:i.price,warrantyEnds:s.end?iso(s.end):null,archived:!!i.archived,notes:i.notes}});
   try{
     const r=await AI.json(`Today is ${today()}. These are the user's purchases: ${JSON.stringify(data)}
@@ -358,16 +358,16 @@ function aiCard(){
 }
 document.addEventListener("click",e=>{const b=e.target.closest("[data-wact2]");if(b&&b.dataset.wact2==="aikey")openAiKey()});
 function openAiKey(){
-  openSheet(`<div class="sheet-h"><h3 id="sheetTitle">חיבור ל-Claude</h3>${xBtn}</div>
-   <div class="howto"><ol><li>נכנסים ל-<b>console.anthropic.com</b> ונרשמים.</li><li>מטעינים יתרה קטנה ב-<b>Billing</b>. קריאת חשבונית עולה בערך כמה אגורות.</li><li>ב-<b>API Keys</b> יוצרים מפתח, מעתיקים ומדביקים כאן.</li></ol>
-   <div>המפתח נשמר רק במכשיר הזה ונשלח רק ל-Anthropic. הוא לא נכנס לבית המשותף ולא לגיבוי. מומלץ להגדיר בחשבון תקרת הוצאה חודשית.</div></div>
+  openSheet(`<div class="sheet-h"><h3 id="sheetTitle">חיבור לקלוד</h3>${xBtn}</div>
+   <div class="howto"><ol><li>נכנסים לאתר של אנתרופיק, החברה שמפעילה את קלוד: <b dir="ltr">console.anthropic.com</b>, ונרשמים.</li><li>מטעינים יתרה קטנה בעמוד החיובים (באתר הוא נקרא <b dir="ltr">Billing</b>). קריאת חשבונית עולה בערך כמה אגורות.</li><li>בעמוד המפתחות (<b dir="ltr">API Keys</b>) יוצרים מפתח, מעתיקים ומדביקים כאן.</li></ol>
+   <div>המפתח נשמר רק במכשיר הזה ונשלח רק לאנתרופיק. הוא לא נכנס לבית המשותף ולא לגיבוי. מומלץ להגדיר בחשבון תקרת הוצאה חודשית.</div></div>
    <label class="field"><input id="aiKeyIn" type="password" placeholder="sk-ant-..." autocomplete="off" dir="ltr" style="text-align:left"></label>
    <button class="save" id="aiSave">בדיקה ושמירה</button>${AI.has()?'<div class="del-row"><button class="btn danger" id="aiDel">ניתוק המפתח</button></div>':""}`);
   $("aiSave").onclick=async()=>{
     const k=$("aiKeyIn").value.trim();if(!/^sk-ant-/.test(k)){toast("המפתח צריך להתחיל ב-sk-ant-");return}
     const b=$("aiSave");b.disabled=true;b.textContent="בודק את המפתח…";
     const old=AI.key();AI.setKey(k);
-    try{await AI.test();closeSheet();render();toast("Claude מחובר")}
+    try{await AI.test();closeSheet();render();toast("קלוד מחובר")}
     catch(e){AI.setKey(old);b.disabled=false;b.textContent="בדיקה ושמירה";toast(AI.err(e))}
   };
   if($("aiDel"))$("aiDel").onclick=()=>{AI.setKey("");closeSheet();render();toast("המפתח נותק")};
