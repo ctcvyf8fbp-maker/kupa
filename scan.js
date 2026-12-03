@@ -52,7 +52,8 @@ function ocrLines(data){
       const h=Math.max(8,w.bbox.y1-w.bbox.y0);
       if(cur&&w.bbox.x0-cur.x1<h*.5){cur.t+=t;cur.x1=w.bbox.x1}else{cur={t,x1:w.bbox.x1};toks.push(cur)}
     }
-    out.push({text:ws.map(w=>w.text).join(" "),nums:toks.map(t=>t.t)});
+    const hs=ws.map(w=>w.bbox.y1-w.bbox.y0).sort((a,b)=>a-b);
+    out.push({text:ws.map(w=>w.text).join(" "),nums:toks.map(t=>t.t),h:hs[hs.length>>1]});
   })));
   if(!out.length&&data.text)return String(data.text).split("\n").map(t=>({text:t,nums:null}));
   return out;
@@ -87,10 +88,11 @@ function evenLight(p,w,h){
 /* ---------- finding the total, the date and the business in the text ---------- */
 const RC_TOTAL=/[סםט]\s*ה\s*["'״׳`,.]?\s*[כב](?![\u0590-\u05FF])|סך\s*ה?כו?ל|לתשלו[םמס]|total|סכום\s*(?:לתשלום|כולל)|יתרה\s*לתשלום/i;
 const RC_PAY=/אשראי|כרטיס|ויזה|מאסטר|קארד|כארד|ישראכרט|אמריקן|דיינרס|חיוב|שולם|תשלום|visa|master|card|credit|\*{3,}/i;
-const RC_BAD=/פריט|מוצר|יחיד|כמות|שורות|חסכ|חיסכון|הנחה|לפני|ללא\s*מע|עודף|מזומן|נקוד|ליטר|מחיר\s*ל|קבלה\s*מס|מספר|טל['׳]?|ח\.?\s*פ|ע\.?\s*מ|עוסק|קופה|סניף|תשלומים\s*של|change|cash|points/i;
+// short marks ("טל'", "ח.פ", "ע.מ") only as words of their own, so טלוויזיה, מעמד or "מקרר 400 ליטר" stay products
+const RC_BAD=/פריט|מוצר|יחיד|כמות|שורות|חסכ|חיסכון|הנחה|לפני|ללא\s*מע|עודף|מזומן|נקוד|ליטרים?\s*:?\s*\d|מחיר\s*ל|קבלה\s*מס|מספר|(?:^|\s)טל(?:['׳.]|\s*:)|(?:^|[\s(])[חע]\s*[.'"׳״]?\s*[פמ](?=[\s.:'"׳״]|$)|עוסק|קופה|סניף|תשלומים\s*של|change|cash|points/i;
 const RC_VAT=/מע["'״׳]?מ|vat/i;
 // lines at the top of a receipt that aren't the business's name
-const RC_NOISE=/חשבוני|קבל[הת]|(?:^|[\s"'׳״])מס(?=$|[\s'׳:.])|עוסק|מורשה|ח\.?\s*פ|ע\.?\s*מ|טל['׳]?|פקס|כתובת|www|http|סניף|קופה|קופאי|מספר|תאריך|שעה|לקוח|שולחן|סועדים|עותק|מקור|אחריות|משאבה|ליטר|^[^א-תA-Za-z0-9]*$/i;
+const RC_NOISE=/חשבוני|קבל[הת]|(?:^|[\s"'׳״])מס(?=$|[\s'׳:.])|עוסק|מורשה|(?:^|[\s(])[חע]\s*[.'"׳״]?\s*[פמ](?=[\s.:'"׳״]|$)|(?:^|\s)טל(?:['׳.]|פון\b|\s*:)|פקס|כתובת|www|http|סניף|קופה|קופאי|מספר|תאריך|שעה|לקוח|שולחן|סועדים|עותק|מקור(?=$|\s)|אחריות|משאבה|ליטר|^[^א-תA-Za-z0-9]*$/i;
 const RC_DATE=/\b\d{1,2}\s*[\/.\-]\s*\d{1,2}\s*[\/.\-]\s*\d{2,4}\b/g;
 function rcNums(line){
   // OCR sometimes reads "12.90" as "12,90" or "12 .90"; dates aren't amounts
@@ -124,10 +126,25 @@ function nameLike(l){
   if(/\d/.test(l)&&ls.length<6||/\d{3,}/.test(l)||rcNums(l).length)return false;
   return (l.match(/[^א-תA-Za-z0-9\s"'׳״\-&.]/g)||[]).length<=1;
 }
+const RC_ADDR=/(?:^|\s)(?:רח['׳]?|רחוב|שד['׳]|שדרות|דרך|כביש|ת\.?\s*ד\.?|מיקוד|קניון|מתחם|אזור\s*תעשיה|כתובת)(?=\s|$)|[א-ת]{2,}\s+\d{1,3}(?:[א-ת]|\s*,|\s+[א-ת]|$)/;
+const RC_LEGAL=/בע["'״׳]?מ|\bltd\b|\binc\b|\(\d{4}\)/i;
+const letters=t=>(String(t).match(/[א-תA-Za-z]/g)||[]).length;
+// a shop's name from its line: without "welcome to", the branch, the legal suffix or the year
+function shopName(l){
+  return String(l).replace(/^\s*(?:ברוכים\s+הבאים\s+ל-?|welcome\s+to\s+)/i,"").replace(/\s+סניף(?=\s|$).*$/,"")
+    .replace(/\s*(?:בע["'״׳]?מ|\bltd\b\.?|\binc\b\.?)\s*/gi," ").replace(/\s*\(?\d{4}\)?\s*$/,"")
+    .replace(/^[^א-תA-Za-z0-9]+|[^א-תA-Za-z0-9"'׳״)]+$/g,"").replace(/\s+/g," ").trim().slice(0,40);
+}
+// a product's name from its line: without prices, barcodes, catalog numbers or quantities
+function prodName(l){
+  return String(l).replace(/-?\d[\d,]*[.,]\d{2}-?/g," ").replace(/\d{6,}/g," ").replace(/מק["'״׳]?ט\s*:?\s*[\w-]*/g," ")
+    .replace(/(?:^|\s)(?:x|×|\*)\s*\d{1,3}(?=\s|$)|(?:^|\s)\d{1,3}\s*(?:x|×|\*)(?=\s|$)/gi," ").replace(/\d+(?:\.\d+)?\s*יח(?:['׳]|ידות)/g," ")
+    .replace(/[₪]|ש["״]ח/g," ").replace(/[^א-תA-Za-z0-9"'׳״%+&()\-\/. ]/g," ").replace(/\s+/g," ").replace(/^[\s.\-\/]+|[\s.\-\/]+$/g,"").slice(0,60);
+}
 // accepts the lines from OCR.read, or plain text
 function receiptFields(src,known=[]){
   const raw=Array.isArray(src)?src:String(src||"").split("\n").map(text=>({text,nums:null}));
-  const L=raw.map(o=>({text:String(o.text||"").replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g,"").replace(/\s+/g," ").trim(),nums:o.nums})).filter(o=>o.text.length>1);
+  const L=raw.map(o=>({text:String(o.text||"").replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g,"").replace(/\s+/g," ").trim(),nums:o.nums,h:o.h||0})).filter(o=>o.text.length>1);
   const lines=L.map(o=>o.text);
   // the amounts on a line: from the numbers read word by word when there are any, otherwise from the text
   const numsOf=i=>{const o=L[i];if(!o)return [];if(o.nums&&o.nums.length){const n=rcNums(joinPieces(o.nums).join("  "));if(n.length)return n}return rcNums(o.text)};
@@ -171,7 +188,7 @@ function receiptFields(src,known=[]){
   if(!r.date)r.date=firstDate;
   // the business: a name the user already knows, otherwise the first real line at the top
   // top to bottom: the first line with a name the user knows, otherwise the first line that looks like a name
-  const top=lines.slice(0,6);
+  const top=lines.slice(0,8);
   const K=known.map(k=>{const n=norm(k);return {k,n,c:n.replace(/\s/g,"")}}).filter(o=>o.c.length>=2);
   let hit="";
   for(const l of top){
@@ -181,13 +198,29 @@ function receiptFields(src,known=[]){
     if(hit)break;
   }
   if(hit)r.merchant=/^[a-z][a-z0-9 &'.-]*$/.test(hit)?(hit.length<=3?hit.toUpperCase():hit.replace(/(^|\s)[a-z]/g,c=>c.toUpperCase())):hit;
-  else{const l=top.find(nameLike);
-    if(l)r.merchant=l.replace(/^[^א-תA-Za-z0-9]+|[^א-תA-Za-z0-9"'׳״)]+$/g,"").slice(0,40)}
+  else{
+    const hs=L.slice(0,12).map(o=>o.h).filter(Boolean).sort((a,b)=>a-b),mid=hs[hs.length>>1]||0;
+    let best=null;
+    top.forEach((l,i)=>{const t=shopName(l);if(!t||!nameLike(t)||RC_ADDR.test(l))return;
+      const sc=(mid&&L[i].h?Math.max(-1,Math.min(2,(L[i].h/mid-1)*4)):0)-i*.3-(RC_LEGAL.test(l)?.8:0);
+      if(!best||sc>best.sc)best={t,sc}});
+    if(best)r.merchant=best.t;
+  }
   // a single product: the line whose price equals the total (used by the warranty vault)
   if(r.total){
-    const i=L.findIndex((o,j)=>!RC_TOTAL.test(o.text)&&!RC_PAY.test(o.text)&&!RC_VAT.test(o.text)&&!RC_BAD.test(o.text)&&numsOf(j).some(n=>Math.abs(n.v-r.total)<.01));
-    if(i>=0){const name=lines[i].replace(/-?\d[\d,]*[.,]\d{2}-?/g,"").replace(/[₪]|ש["״]ח/g,"").replace(/[^א-תA-Za-z0-9"'׳״%+&()\- ]/g," ").replace(/\s+/g," ").trim();
-      if((name.match(/[א-תA-Za-z]/g)||[]).length>=4)r.product=name.slice(0,60)}
+    // items are listed above the total; below it come payment, change and tax
+    const end=best&&best.s>=2?best.i:L.length;
+    const item=j=>{const t=L[j].text;return j<end&&!RC_TOTAL.test(t)&&!RC_PAY.test(t)&&!RC_VAT.test(t)&&!RC_BAD.test(t)};
+    let i=L.findIndex((o,j)=>item(j)&&numsOf(j).some(n=>Math.abs(n.v-r.total)<.01));
+    if(i<0){let bv=0;
+      L.forEach((o,j)=>{if(!item(j))return;const v=Math.max(0,...numsOf(j).filter(n=>!n.neg&&n.v<r.total).map(n=>n.v));if(v>bv){bv=v;i=j}});
+      if(bv<r.total*.5)i=-1}
+    if(i>=0){
+      // the name may be on the line above its price ("1 x 1,290.00")
+      let name=prodName(lines[i]);
+      if(letters(name)<4&&i>0&&item(i-1)&&!numsOf(i-1).length&&!RC_NOISE.test(lines[i-1]))name=prodName(lines[i-1]);
+      if(letters(name)>=4)r.product=name;
+    }
   }
   return r;
 }
