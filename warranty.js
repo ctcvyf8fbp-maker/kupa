@@ -65,7 +65,7 @@ function wStatus(it){
   const total=Math.max(1,Math.round((o.end-bought)/864e5));o.pct=Math.min(1,Math.max(0,1-o.left/total));
   if(o.left<0){o.key="gone";o.label="האחריות הסתיימה"}
   else if(o.left<=45){o.key="soon";o.label=o.left===0?"נגמרת היום":`עוד ${o.left} ימים`}
-  else{o.key="ok";const mo=Math.floor(o.left/30.4),y=Math.floor(mo/12);o.label=y?`עוד ${y===1?"שנה":y+" שנים"}${mo%12?` ו-${mo%12} ח׳`:""}`:`עוד ${mo} חודשים`}
+  else{o.key="ok";const mo=Math.floor(o.left/30.4),y=Math.floor(mo/12);o.label=y?`עוד ${y===1?"שנה":y+" שנים"}${mo%12?` ו-${mo%12} ח׳`:""}`:mo===1?"עוד חודש":mo===2?"עוד חודשיים":`עוד ${mo} חודשים`}
   return o;
 }
 const wBar=k=>k==="gone"?"var(--bad)":k==="soon"?"var(--warn)":"var(--good)";

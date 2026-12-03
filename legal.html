@@ -22,8 +22,11 @@
   --ink:#1d2850; --accent:#ff7d55; --link:#ff9a78; --good:#4cc78a;
   color-scheme:dark}}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth;scroll-padding-top:72px}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+/* smooth only for taps on the page's own links: on a page opened at #terms, smooth scrolling made the
+   browser stop following the heading while the fonts loaded, so it landed under the menu */
+html{scroll-padding-top:72px}
+html:focus-within{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html:focus-within{scroll-behavior:auto}}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.7;
   padding:0 max(16px,env(safe-area-inset-right,0px)) 48px max(16px,env(safe-area-inset-left,0px));-webkit-font-smoothing:antialiased}
 main,header.top,nav.tabs .in,footer{max-width:720px;margin:0 auto}

@@ -202,7 +202,7 @@ function incomeStrip(spent){
   const inc=monthIncomes();const tot=inc.reduce((a,x)=>a+x.amount,0);
   if(!tot&&!(S.recurring||[]).some(r=>r.type==="income"))return `<button class="money-strip empty-strip" data-xact="income"><span>${ICON.plus} הוספת הכנסה, כדי לראות כמה נשאר בסוף החודש</span></button>`;
   const left=tot-spent;
-  return `<button class="money-strip" data-xact="income"><div><small>הכנסות</small><b class="num" style="color:var(--good)">${fmt(tot)} ₪</b></div><div><small>הוצאות</small><b class="num">${fmt(spent)} ₪</b></div><div><small>${left>=0?"נשאר":"חסר"}</small><b class="num" style="color:${left>=0?"var(--good)":"var(--bad)"}">${fmt(Math.abs(left))} ₪</b></div></button>`;
+  return `<button class="money-strip" data-xact="income"><div><small>הכנסות</small><b class="num" style="color:var(--good)">${fmt(tot)} ₪</b></div><div><small>הוצאות</small><b class="num">${fmt(spent)} ₪</b></div>${tot?`<div><small>${left>=0?"נשאר":"חסר"}</small><b class="num" style="color:${left>=0?"var(--good)":"var(--bad)"}">${fmt(Math.abs(left))} ₪</b></div>`:`<div><small>נשאר</small><b class="num">—</b></div>`}</button>`;
 }
 function openIncomes(){
   const inc=monthIncomes().slice().sort((a,b)=>b.date.localeCompare(a.date));
@@ -286,7 +286,8 @@ function openGoal(id){
   const drawE=()=>{$("gEmo").innerHTML=GOAL_ICONS.map(e=>`<button type="button" data-e="${e}" aria-pressed="${e===st.icon}">${e}</button>`).join("");$("gEmo").querySelectorAll("button").forEach(b=>b.onclick=()=>{st.icon=b.dataset.e;drawE()})};drawE();
   $("gName").value=x?x.name:"";$("gTarget").value=x?x.target:"";$("gSaved").value=x?x.saved:"";
   const num=id=>parseFloat(String($(id).value).replace(/[^\d.]/g,""))||0;
-  if(x){const mv=sign=>{const a=num("gDep");if(!a){toast("צריך להקליד סכום");return}x.saved=Math.max(0,Math.round((x.saved+sign*a)*100)/100);save();render();openGoal(x.id);toast(sign>0?(x.saved>=x.target?"כל הכבוד! היעד הושג 🎉":`הופקדו ${fmt2(a)} ₪`):`נמשכו ${fmt2(a)} ₪`)};$("gIn").onclick=()=>mv(1);$("gOut").onclick=()=>mv(-1)}
+  if(x){const mv=sign=>{const a=num("gDep");if(!a){toast("צריך להקליד סכום");return}if(sign<0&&a>x.saved+.001){toast(x.saved>0?`אפשר למשוך עד ${fmt2(x.saved)} ₪`:"עוד אין כסף בצד ליעד הזה");return}
+    x.saved=Math.max(0,Math.round((x.saved+sign*a)*100)/100);save();render();openGoal(x.id);toast(sign>0?(x.saved>=x.target?"כל הכבוד! היעד הושג 🎉":`הופקדו ${fmt2(a)} ₪`):`נמשכו ${fmt2(a)} ₪`)};$("gIn").onclick=()=>mv(1);$("gOut").onclick=()=>mv(-1)}
   $("gSave").onclick=()=>{const name=$("gName").value.trim(),target=num("gTarget");if(!name||!target){toast("צריך שם וסכום יעד");return}
     S.goals=S.goals||[];if(x)Object.assign(x,{name,target,saved:num("gSaved"),icon:st.icon});else S.goals.push({id:"g"+uid(),name,target,saved:num("gSaved"),icon:st.icon,color:st.color});
     save();closeSheet();render();toast(x?"היעד עודכן":"היעד נוסף")};
@@ -386,7 +387,7 @@ function openSummary(d){
   const s=summaryData(d);const diff=s.ptotal?(s.total-s.ptotal)/s.ptotal:0;
   openSheet(`<div class="sheet-h"><h3 id="sheetTitle">הסיכום של ${MONTHS[d.getMonth()]} ${d.getFullYear()}</h3>${xBtn}</div>
    <div class="sum-grid"><div><small>הוצאות</small><b class="num">${fmt(s.total)} ₪</b>${s.ptotal?`<em class="num" style="color:${diff>0?"var(--bad)":"var(--good)"}">${diff>0?"↑":"↓"} ${Math.abs(Math.round(diff*100))}% מ${MONTHS[s.pm.getMonth()]}</em>`:""}</div>
-   <div><small>הכנסות</small><b class="num">${fmt(s.inc)} ₪</b></div><div><small>${s.saved>=0?"נחסך":"חסר"}</small><b class="num" style="color:${s.saved>=0?"var(--good)":"var(--bad)"}">${fmt(Math.abs(s.saved))} ₪</b></div>
+   <div><small>הכנסות</small><b class="num">${fmt(s.inc)} ₪</b></div>${s.inc?`<div><small>${s.saved>=0?"נחסך":"חסר"}</small><b class="num" style="color:${s.saved>=0?"var(--good)":"var(--bad)"}">${fmt(Math.abs(s.saved))} ₪</b></div>`:`<div><small>נחסך</small><b class="num">—</b><em style="color:var(--muted)">לא נרשמו הכנסות</em></div>`}
    <div><small>תקציב</small><b class="num">${s.budget?(s.total<=s.budget?"עמדתם בו ✓":"חריגה של "+fmt(s.total-s.budget)+" ₪"):"לא הוגדר"}</b></div></div>
    <span class="label">לאן הלך הכסף</span><div class="mlist">${s.cats.slice(0,6).map(c=>`<div><span>${esc(c.icon)} ${esc(c.name)}${c.budget&&c.v>c.budget?' <em style="color:var(--bad)">חריגה</em>':""}</span><b class="num">${fmt(c.v)} ₪</b></div>`).join("")}</div>
    ${s.grew&&s.grew.diff>50?`<div class="insight" style="margin-top:12px"><div class="ii">↑</div><div>הקטגוריה שהכי גדלה: <b>${esc(s.grew.name)}</b>, עם <bdi>${fmt(s.grew.diff)} ₪</bdi> יותר מ${MONTHS[s.pm.getMonth()]}.</div></div>`:""}
@@ -417,7 +418,7 @@ function icsFor(items){
     const remind=new Date(s.end);remind.setDate(remind.getDate()-30);if(remind<new Date())remind.setTime(Date.now()+864e5);
     const nx=new Date(remind);nx.setDate(nx.getDate()+1);
     ev.push(["BEGIN:VEVENT",`UID:${i.id}-warranty@kupa`,`DTSTAMP:${stamp}`,`DTSTART;VALUE=DATE:${icsDate(remind)}`,`DTEND;VALUE=DATE:${icsDate(nx)}`,
-      `SUMMARY:${icsEsc("האחריות על "+i.name+" נגמרת בעוד חודש")}`,`DESCRIPTION:${icsEsc(`האחריות מסתיימת ב-${wFmtD(s.end)}. נקנה ב${i.store||"-"}. זה הזמן לבדוק שהכול עובד ולפנות למעבדה אם צריך.`)}`,
+      `SUMMARY:${icsEsc("האחריות על "+i.name+" נגמרת בעוד חודש")}`,`DESCRIPTION:${icsEsc(`האחריות מסתיימת ב-${wFmtD(s.end)}. ${i.store?`נקנה ב${/^[א-ת]/.test(i.store)?"":"-"}${i.store}. `:""}זה הזמן לבדוק שהכול עובד ולפנות למעבדה אם צריך.`)}`,
       "BEGIN:VALARM","ACTION:DISPLAY","TRIGGER:PT9H",`DESCRIPTION:${icsEsc("אחריות: "+i.name)}`,"END:VALARM","END:VEVENT"].join("\r\n"))});
   return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//kupa//he","CALSCALE:GREGORIAN",...ev,"END:VCALENDAR"].join("\r\n");
 }
@@ -523,8 +524,8 @@ function previewImport(tx,opt={}){
   const draw=()=>{
     const on=list.filter(t=>t.on);
     openSheet(`<div class="sheet-h"><h3 id="sheetTitle">${esc(opt.title||(list.length===1?"נמצאה עסקה אחת":`נמצאו ${list.length} עסקאות`))}</h3>${xBtn}</div>
-     <p class="hint" style="margin:0 0 8px">${esc(opt.note||"")}${list.filter(t=>t.dup).length?`${list.filter(t=>t.dup).length} כבר רשומות אצלכם ולא יובאו שוב. `:""}${list.filter(t=>t.refund).length?`${list.filter(t=>t.refund).length} זיכויים לא יובאו. `:""}אפשר לבטל סימון של עסקאות שלא רוצים.</p>
-     <div class="imp-list">${list.map(t=>{const c=catOf(t.cat);return `<label class="imp-row${t.dup||t.refund?" off":""}"><input type="checkbox" data-imp="${t.i}" ${t.on?"checked":""}><span class="cicon" style="--c:${esc(c.color)};width:30px;height:30px;font-size:15px">${esc(c.icon)}</span><span class="imp-what"><b>${esc(t.merchant||c.name)}</b><small>${parseD(t.date).getDate()}/${parseD(t.date).getMonth()+1} · ${esc(c.name)}${t.cardName?" · "+esc(t.cardName):""}${t.dup?(t.recurDup?" · כבר רשום כהוצאה קבועה":" · כבר רשום"):""}${t.refund?" · זיכוי":""}${t.label?" · "+esc(t.label):""}</small></span><span class="num imp-amt">${fmt2(t.amount)} ₪</span></label>`}).join("")}</div>
+     <p class="hint" style="margin:0 0 8px">${esc(opt.note||"")}${(n=>n===1?"עסקה אחת כבר רשומה אצלכם ולא תיובא שוב. ":n?`${n} כבר רשומות אצלכם ולא יובאו שוב. `:"")(list.filter(t=>t.dup).length)}${(n=>n===1?"זיכוי אחד לא יובא. ":n?`${n} זיכויים לא יובאו. `:"")(list.filter(t=>t.refund).length)}אפשר לבטל סימון של עסקאות שלא רוצים.</p>
+     <div class="imp-list">${list.map(t=>{const c=catOf(t.cat);return `<label class="imp-row${t.dup||t.refund||t.lock?" off":""}"><input type="checkbox" data-imp="${t.i}" ${t.on?"checked":""}${t.lock?" disabled":""}><span class="cicon" style="--c:${esc(c.color)};width:30px;height:30px;font-size:15px">${esc(c.icon)}</span><span class="imp-what"><b>${esc(t.merchant||c.name)}</b><small>${parseD(t.date).getDate()}/${parseD(t.date).getMonth()+1} · ${esc(c.name)}${t.cardName?" · "+esc(t.cardName):""}${t.dup?(t.recurDup?" · כבר רשום כהוצאה קבועה":" · כבר רשום"):""}${t.refund?" · זיכוי":""}${t.label?" · "+esc(t.label):""}</small></span><span class="num imp-amt">${t.amtText?esc(t.amtText):fmt2(t.amount)+" ₪"}</span></label>`}).join("")}</div>
      <button class="save" id="impGo" ${on.length?"":"disabled"}>${on.length===1?"ייבוא עסקה אחת":"ייבוא "+on.length+" עסקאות"} · ${fmt(on.reduce((a,t)=>a+t.amount,0))} ₪</button>`);
     $("sheet").querySelectorAll("[data-imp]").forEach(b=>b.onchange=()=>{list[+b.dataset.imp].on=b.checked;const n=list.filter(t=>t.on);$("impGo").disabled=!n.length;$("impGo").textContent=`${n.length===1?"ייבוא עסקה אחת":"ייבוא "+n.length+" עסקאות"} · ${fmt(n.reduce((a,t)=>a+t.amount,0))} ₪`});
     $("impGo").onclick=()=>{const n=list.filter(t=>t.on);const ts=Date.now();
@@ -601,7 +602,8 @@ function openCurrency(){
   const box=$("instNote");
   const curs=[["ILS","₪ שקל"],["USD","$ דולר"],["EUR","€ יורו"],["GBP","£ ליש״ט"]];
   box.innerHTML=`<div class="curpick">${curs.map(([k,l])=>`<button type="button" data-cur="${k}" aria-pressed="${F.cur===k}">${l}</button>`).join("")}${F.cur!=="ILS"?`<label>שער <input id="rateIn" inputmode="decimal" value="${F.rate||""}" dir="ltr"></label>`:""}</div>`;
-  box.querySelectorAll("[data-cur]").forEach(b=>b.onclick=async()=>{F.cur=b.dataset.cur;if(F.cur==="ILS"){F.rate=1;drawAmount();return}F.rate=null;openCurrency();const r=await getRate(F.cur);if(r){F.rate=Math.round(r*1000)/1000}else toast("אין חיבור לשער היציג. אפשר להקליד שער ידנית");openCurrency();drawAmount()});
+  box.querySelectorAll("[data-cur]").forEach(b=>b.onclick=async()=>{F.cur=b.dataset.cur;if(F.cur==="ILS"){F.rate=1;drawAmount();return}F.rate=null;openCurrency();const r=await getRate(F.cur);if(r){F.rate=Math.round(r*1000)/1000;openCurrency();drawAmount();return}
+    toast("אין חיבור לשער היציג. אפשר להקליד שער ידנית");drawAmount();openCurrency();const ri=$("rateIn");if(ri)ri.focus()});
   const ri=$("rateIn");if(ri)ri.oninput=()=>{F.rate=parseFloat(ri.value)||null;const n=parseFloat(F.amount)||0;$("fSave").textContent=n&&F.rate?`שמירה · ${fmt2(n*F.rate)} ₪`:"שמירה";$("fSave").disabled=!(n&&F.rate)};
 }
 function effectiveTotal(){const n=parseFloat(F.amount)||0;return Math.round(n*(F.cur&&F.cur!=="ILS"?(F.rate||0):1)*100)/100}

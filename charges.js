@@ -247,7 +247,7 @@ async function previewCharges(msgs,from=""){
       cardName:c?c.name:p.last4?`${issuerName(p.issuer)||"כרטיס"} ${p.last4}`:""};
     if(have[p.sig]>0){have[p.sig]--;t.dup=true}
     else{const mm=manualMatch({...t,card:c?c.id:undefined});t.dup=!!mm;t.match=mm?mm.id:null;t.recurDup=!!(mm&&mm.recur)}
-    if(p.cur!=="ILS"&&!rate){t.on=false;t.label="אין שער מטבע"}
+    if(p.cur!=="ILS"&&!rate){t.on=false;t.lock=true;t.label="אין שער מטבע, אפשר לרשום ידנית";t.amtText=`${fmt2(p.amount)} ${({USD:"$",EUR:"€",GBP:"£"})[p.cur]||p.cur}`}
     else if(p.kind==="atm"){t.on=false;t.label="משיכת מזומן"}
     else if(p.kind==="unknown"){t.on=false;t.label="לא בטוח שזה חיוב"}
     if(p.inst>1)t.label=`${p.inst} תשלומים`;

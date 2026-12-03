@@ -1,6 +1,6 @@
 "use strict";
 /* ================= constants ================= */
-const APP_VERSION="6 · 3.12.2026";
+const APP_VERSION="7 · 3.12.2026";
 const DEMO=(()=>{try{if(new URLSearchParams(location.search).has("demo"))sessionStorage.setItem("kupa-demo","1");return sessionStorage.getItem("kupa-demo")==="1"}catch{return false}})();
 const KEY=DEMO?"kupa-demo-v1":"kupa-v2", OLDKEY="kupa-v1";
 const COLORS=["#3f9b6b","#e0703c","#3d7fd1","#8a5cd0","#d4487a","#c99a1c","#1f9d9d","#7a8299","#e05a5a","#5aa6e0","#b5651d","#6b9b2a"];
@@ -31,6 +31,8 @@ const mkey=d=>d.getFullYear()+"-"+pad(d.getMonth()+1);
 const parseD=s=>new Date(s+"T12:00:00");
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const fmt=n=>Math.round(n).toLocaleString("he-IL");
+// "תנועה אחת", not "1 תנועות"
+const plural=(n,one,many)=>n===1?one:`${n} ${many}`;
 const fmt2=n=>(Math.round(n*100)/100).toLocaleString("he-IL",{minimumFractionDigits:Number.isInteger(Math.round(n*100)/100)?0:2,maximumFractionDigits:2});
 const norm=s=>String(s||"").toLowerCase().replace(/["'׳״`.,\-_/\\()*#!?]/g," ").replace(/\d+/g," ").replace(/\s+/g," ").trim();
 const addMonths=(ds,n)=>{const d=parseD(ds);const day=d.getDate();const t=new Date(d.getFullYear(),d.getMonth()+n,1);t.setDate(Math.min(day,new Date(t.getFullYear(),t.getMonth()+1,0).getDate()));return iso(t)};
@@ -111,7 +113,8 @@ function runRecurring(){
 let tab="home", view=new Date(), filterCat="all", filterCard="all", query="";
 view.setDate(1);
 
-function applyTheme(){const r=document.documentElement;if(S.theme==="auto")r.removeAttribute("data-theme");else r.setAttribute("data-theme",S.theme)}
+function applyTheme(){const r=document.documentElement;if(S.theme==="auto")r.removeAttribute("data-theme");else r.setAttribute("data-theme",S.theme);
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m=>{const dark=S.theme==="auto"?/dark/.test(m.media):S.theme==="dark";m.content=dark?"#0c1020":"#f3f4f8"})}
 
 function monthItems(d=view){const k=mkey(d);return S.expenses.filter(e=>e.date.startsWith(k))}
 const sum=a=>a.reduce((s,e)=>s+e.amount,0);
@@ -121,7 +124,8 @@ const sortDesc=a=>a.slice().sort((x,y)=>y.date.localeCompare(x.date)||y.ts-x.ts)
 function render(){
   $("monthName").textContent=MONTHS[view.getMonth()]+" "+view.getFullYear();
   const isCur=mkey(view)===mkey(new Date());
-  $("nextM").disabled=isCur;
+  const vk=mkey(view);
+  $("nextM").disabled=vk>=mkey(new Date())&&!S.expenses.some(e=>e.date.slice(0,7)>vk)&&!(S.incomes||[]).some(x=>x.date.slice(0,7)>vk);
   document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-current",b.dataset.tab===tab?"page":"false"));
   const v=$("view");
   v.innerHTML='<div class="view">'+({home:homeView,history:historyView,stats:statsView,settings:settingsView,warranty:warrantyView}[tab])()+'</div>';
@@ -215,18 +219,32 @@ function homeView(){
   return summaryBanner()+hero+incomeStrip(total)+(isCur?quick:"")+installCard()+walerts+budgetAlerts()+insight+goalsCard()+repeat+recent+upcoming;
 }
 
-function historyView(){
+// every word has to match the business, the note, the category or (for a number such as 5,200 or 54.90) the amount
+function matchQuery(e,words){
+  const hay=((e.merchant||"")+" "+(e.note||"")+" "+catOf(e.cat).name).toLowerCase(),nh=norm(hay);
+  return words.every(w=>{
+    if(hay.includes(w))return true;
+    const wn=norm(w);if(wn&&nh.includes(wn))return true;
+    const wd=/^[\d.,₪]+$/.test(w)?w.replace(/[^\d.]/g,"").replace(/^\.+|\.+$/g,""):"";
+    return !!wd&&(String(e.amount).includes(wd)||Math.abs(e.amount).toFixed(2).includes(wd));
+  });
+}
+function historyResults(){
   let items=sortDesc(monthItems());
-  const q=norm(query);
   if(filterCat!=="all")items=items.filter(e=>e.cat===filterCat);
   if(filterCard!=="all")items=items.filter(e=>e.card===filterCard);
-  if(q)items=items.filter(e=>norm(e.merchant+" "+e.note+" "+catOf(e.cat).name).includes(q)||String(e.amount).includes(query.trim()));
+  const words=query.toLowerCase().split(/\s+/).filter(w=>/[\p{L}\d]/u.test(w));
+  if(words.length)items=items.filter(e=>matchQuery(e,words));
+  const any=words.length||filterCat!=="all"||filterCard!=="all";
+  return `<div class="card-h"><h2>${any?"תוצאות":"כל התנועות"}</h2><span class="num">${items.length} · ${fmt2(sum(items))} ₪</span></div>${items.length?listHTML(items):emptyHTML(any?"לא נמצאו תנועות":"אין תנועות בחודש הזה",words.length?"נסו מילה אחרת.":"")}`;
+}
+function historyView(){
   const used=[...new Set(monthItems().map(e=>e.cat))];
   const usedCards=(S.cards||[]).filter(c=>c.id===filterCard||monthItems().some(e=>e.card===c.id));
   return `<div class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="חיפוש לפי עסק, הערה או סכום" value="${esc(query)}" aria-label="חיפוש"></div>
-  <div class="filters"><button class="fchip" data-f="all" aria-pressed="${filterCat==="all"}">הכול</button>${S.cats.filter(c=>used.includes(c.id)).map(c=>`<button class="fchip" data-f="${esc(c.id)}" aria-pressed="${filterCat===c.id}">${esc(c.icon)} ${esc(c.name)}</button>`).join("")}</div>
+  <div class="filters"><button class="fchip" data-f="all" aria-pressed="${filterCat==="all"}">הכול</button>${S.cats.filter(c=>used.includes(c.id)||c.id===filterCat).map(c=>`<button class="fchip" data-f="${esc(c.id)}" aria-pressed="${filterCat===c.id}">${esc(c.icon)} ${esc(c.name)}</button>`).join("")}</div>
   ${usedCards.length?`<div class="filters" role="group" aria-label="סינון לפי כרטיס"><button class="fchip" data-fc="all" aria-pressed="${filterCard==="all"}">כל הכרטיסים</button>${usedCards.map(c=>`<button class="fchip fcard" data-fc="${esc(c.id)}" aria-pressed="${filterCard===c.id}">${cardDot(c)}${esc(c.name)}</button>`).join("")}</div>`:""}
-  <section class="card"><div class="card-h"><h2>${filterCat==="all"&&filterCard==="all"&&!q?"כל התנועות":"תוצאות"}</h2><span class="num">${items.length} · ${fmt2(sum(items))} ₪</span></div>${items.length?listHTML(items):emptyHTML(q||filterCat!=="all"||filterCard!=="all"?"לא נמצאו תנועות":"אין תנועות בחודש הזה",q?"נסו מילה אחרת.":"")}</section>`;
+  <section class="card" id="hres" aria-live="polite">${historyResults()}</section>`;
 }
 
 function statsView(){
@@ -235,7 +253,7 @@ function statsView(){
   const sorted=Object.entries(byCat).sort((a,b)=>b[1]-a[1]);
   const C=2*Math.PI*40;let off=0;
   const segs=sorted.map(([id,v])=>{const len=v/total*C;const s=`<circle cx="50" cy="50" r="40" fill="none" stroke="${esc(catOf(id).color)}" stroke-width="14" stroke-dasharray="${Math.max(len-1.2,0.01)} ${C}" stroke-dashoffset="${-off}"/>`;off+=len;return s}).join("");
-  const donut=total?`<section class="card"><div class="card-h"><h2>לאן הלך הכסף</h2><span>${MONTHS[view.getMonth()]}</span></div><div class="donut-wrap"><div class="donut"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="var(--sunk)" stroke-width="14"/>${segs}</svg><div class="mid"><div><b class="num">${fmt(total)} ₪</b><small>${items.length} תנועות</small></div></div></div>
+  const donut=total?`<section class="card"><div class="card-h"><h2>לאן הלך הכסף</h2><span>${MONTHS[view.getMonth()]}</span></div><div class="donut-wrap"><div class="donut"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="var(--sunk)" stroke-width="14"/>${segs}</svg><div class="mid"><div><b class="num">${fmt(total)} ₪</b><small>${plural(items.length,"תנועה אחת","תנועות")}</small></div></div></div>
     <div class="legend">${sorted.slice(0,7).map(([id,v])=>{const c=catOf(id);return `<div style="--c:${esc(c.color)}"><i></i><span>${esc(c.name)}</span><em class="num">${Math.round(v/total*100)}%</em></div>`}).join("")}</div></div></section>`:"";
   const max=sorted.length?sorted[0][1]:1;
   const bars=total?`<section class="card"><div class="card-h"><h2>לפי קטגוריה</h2></div><div class="cbars">${sorted.map(([id,v])=>{const c=catOf(id);const n=items.filter(e=>e.cat===id).length;return `<div class="cbar" style="--c:${esc(c.color)}"><div class="cicon">${esc(c.icon)}</div><div><div class="lbl"><b>${esc(c.name)}</b><span>${n===1?"תנועה אחת":n+" תנועות"}</span></div><div class="tr"><i style="width:${v/max*100}%"></i></div></div><div class="v num">${fmt(v)} ₪</div></div>`}).join("")}</div></section>`:"";
@@ -243,7 +261,12 @@ function statsView(){
   // 6-month trend
   const months=[];for(let i=5;i>=0;i--){const d=new Date(view.getFullYear(),view.getMonth()-i,1);months.push({d,t:sum(monthItems(d))})}
   const tmax=Math.max(...months.map(m=>m.t),S.budget||0,1);
-  const trend=`<section class="card"><div class="card-h"><h2>חצי שנה אחרונה</h2><span>ממוצע <b class="num">${fmt(sum(months.map(m=>({amount:m.t})))/6)} ₪</b></span></div><div class="trend">${S.budget?`<div class="bline" style="bottom:calc(${S.budget/tmax}*(100% - 40px) + 22px)"><span>תקציב</span></div>`:""}${months.map((m,i)=>`<div class="col ${i===5?"cur":""}"><span class="val num">${m.t?fmt(m.t):""}</span><div class="bar" style="height:calc(${m.t/tmax}*(100% - 40px))"></div><small>${MSHORT[m.d.getMonth()]}</small></div>`).join("")}</div></section>`;
+  // a month that is still running is left out of the average, unless it is the only one
+  let am=months.slice(Math.max(0,months.findIndex(m=>m.t>0)));
+  if(mkey(view)===mkey(new Date())&&am.length>1)am=am.slice(0,-1);
+  const tavg=am.length?sum(am.map(m=>({amount:m.t})))/am.length:0;
+  const BH=80;// bar height in px for the biggest month; labels take the 24px under the bars
+  const trend=`<section class="card"><div class="card-h"><h2>חצי שנה אחרונה</h2><span>ממוצע <b class="num">${fmt(tavg)} ₪</b></span></div><div class="trend">${S.budget?`<div class="bline" style="bottom:${24+S.budget/tmax*BH}px"><span>תקציב</span></div>`:""}${months.map((m,i)=>`<div class="col ${i===5?"cur":""}"><span class="val num">${m.t?fmt(m.t):""}</span><div class="bar" style="height:${Math.max(4,m.t/tmax*BH)}px"></div><small>${MSHORT[m.d.getMonth()]}</small></div>`).join("")}</div></section>`;
 
   // methods + top merchants
   const byM={};items.forEach(e=>byM[e.method||"credit"]=(byM[e.method||"credit"]||0)+e.amount);
@@ -270,7 +293,7 @@ function settingsView(){
     ${installRow()}
     <button class="set-item" data-act="budget"><div class="si"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 9.5c0-1.2 1.3-2 3-2s3 .8 3 2-1.3 1.8-3 2.3-3 1.1-3 2.4 1.3 2 3 2 3-.8 3-2"/></svg></div><div><b>תקציב חודשי</b><small class="num">${S.budget?fmt(S.budget)+" ₪":"לא הוגדר"}</small></div><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 6-6 6 6 6"/></svg></button>
     <button class="set-item" data-act="cats"><div class="si"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></div><div><b>קטגוריות</b><small>${S.cats.length} קטגוריות · הוספה, עריכה ומילות זיהוי</small></div><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 6-6 6 6 6"/></svg></button>
-    <button class="set-item" data-act="recurring"><div class="si"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg></div><div><b>הוצאות קבועות</b><small>${S.recurring.some(r=>r.type!=="income")?S.recurring.filter(r=>r.type!=="income").length+" חיובים · "+fmt(sum(S.recurring.filter(r=>r.type!=="income")))+" ₪ בחודש":"שכירות, מנויים, חוגים: נרשמות לבד כל חודש"}</small></div><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 6-6 6 6 6"/></svg></button>
+    <button class="set-item" data-act="recurring"><div class="si"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg></div><div><b>הוצאות קבועות</b><small>${S.recurring.some(r=>r.type!=="income")?plural(S.recurring.filter(r=>r.type!=="income").length,"חיוב אחד","חיובים")+" · "+fmt(sum(S.recurring.filter(r=>r.type!=="income")))+" ₪ בחודש":"שכירות, מנויים, חוגים: נרשמות לבד כל חודש"}</small></div><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 6-6 6 6 6"/></svg></button>
     <div class="set-item"><div class="si"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></div><div><b>מראה</b></div><div class="seg" style="flex:none">${[["auto","אוטומטי"],["light","בהיר"],["dark","כהה"]].map(([k,l])=>`<button data-theme-set="${k}" aria-pressed="${S.theme===k}">${l}</button>`).join("")}</div></div>
   </div></section>
 
@@ -284,20 +307,23 @@ function settingsView(){
     <a class="set-item" href="legal.html#terms" target="_blank" rel="noopener"><div class="si">${ICON.doc}</div><div><b>תנאי שימוש</b><small>מה האפליקציה עושה, ומה האחריות שלכם</small></div>${ICON.chev}</a>
     <a class="set-item" href="legal.html#a11y" target="_blank" rel="noopener"><div class="si"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.5" r="1.8"/><path d="M5 8.5l7 1.5 7-1.5M12 10v4.5M12 14.5l-3 6M12 14.5l3 6"/></svg></div><div><b>הצהרת נגישות</b><small>מה הונגש, ואיך לדווח על בעיה</small></div>${ICON.chev}</a>
   </div></section>
-  <p style="text-align:center;color:var(--muted);font-size:13px;margin:0">קופה קטנה · גרסה ${APP_VERSION} · ${S.expenses.length} תנועות שמורות</p>`;
+  <p style="text-align:center;color:var(--muted);font-size:13px;margin:0">קופה קטנה · גרסה ${APP_VERSION} · ${S.expenses.length===1?"תנועה אחת שמורה":S.expenses.length+" תנועות שמורות"}</p>`;
 }
 
 /* ================= binding ================= */
-function bindView(){
-  const v=$("view");
+function bindRows(v){
   v.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>openAdd({edit:b.dataset.edit}));
   v.querySelectorAll("[data-rec]").forEach(b=>b.onclick=()=>openReceipt(b.dataset.rec,b.dataset.rtype,b.dataset.rtitle));
+}
+function bindView(){
+  const v=$("view");
+  bindRows(v);
   v.querySelectorAll("[data-repeat]").forEach(b=>b.onclick=()=>{const e=S.expenses.find(x=>x.id===b.dataset.repeat);openAdd({prefill:e})});
   v.querySelectorAll("[data-tab-go]").forEach(b=>b.onclick=()=>go(b.dataset.tabGo));
   v.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{filterCat=b.dataset.f;render()});
   v.querySelectorAll("[data-fc]").forEach(b=>b.onclick=()=>{filterCard=b.dataset.fc;render()});
   v.querySelectorAll("[data-theme-set]").forEach(b=>b.onclick=()=>{S.theme=b.dataset.themeSet;save();applyTheme();render()});
-  const q=$("q");if(q){q.oninput=()=>{query=q.value;const pos=q.selectionStart;render();const n=$("q");n.focus();try{n.setSelectionRange(pos,pos)}catch{}}}
+  const q=$("q");if(q){const upd=()=>{query=q.value;const h=$("hres");if(h){h.innerHTML=historyResults();bindRows(h)}};q.oninput=upd;q.addEventListener("compositionend",upd)}
   v.querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>act(b.dataset.act));
 }
 function act(a){
@@ -385,14 +411,16 @@ function openAdd({edit,prefill,method}={}){
      <label class="field" id="instField"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19"/></svg><select id="fInst" aria-label="מספר תשלומים">${Array.from({length:36},(_,i)=>`<option value="${i+1}">${i?`${i+1} תשלומים`:"תשלום אחד"}</option>`).join("")}</select></label>
      <label class="field"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><input id="fDate" type="date" aria-label="תאריך"></label>
    </div>
-   <label class="field"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg><input id="fNote" placeholder="הערה (לא חובה)" maxlength="80" enterkeyhint="done"></label>
-   <div class="keypad" id="keypad">${["1","2","3","4","5","6","7","8","9",".","0","⌫"].map(k=>`<button type="button" data-k="${k}" aria-label="${k==="⌫"?"מחיקה":k}">${k==="⌫"?'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 5H9l-6 7 6 7h12z"/><path d="m17 9-6 6M11 9l6 6"/></svg>':k}</button>`).join("")}</div>
-   <button class="save" id="fSave" disabled>שמירה</button>
+   <button type="button" class="notebtn" id="fNoteBtn"${F.note?" hidden":""}>+ הוספת הערה</button>
+   <label class="field" id="fNoteF"${F.note?"":" hidden"}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg><input id="fNote" placeholder="הערה (לא חובה)" aria-label="הערה" maxlength="80" enterkeyhint="done"></label>
+   <div class="padfoot"><div class="keypad" id="keypad">${["1","2","3","4","5","6","7","8","9",".","0","⌫"].map(k=>`<button type="button" data-k="${k}" aria-label="${k==="⌫"?"מחיקה":k}">${k==="⌫"?'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 5H9l-6 7 6 7h12z"/><path d="m17 9-6 6M11 9l6 6"/></svg>':k}</button>`).join("")}</div>
+   <button class="save" id="fSave" disabled>שמירה</button></div>
    ${e?`<div class="del-row"><button class="btn danger" id="fDel">${e.inst?`מחיקת כל ${+e.inst.n||0} התשלומים`:"מחיקת ההוצאה"}</button></div>`:""}`);
   const mer=$("fMer");mer.value=F.merchant;$("fDate").value=F.date;$("fNote").value=F.note;$("fInst").value=F.inst;
   mer.oninput=()=>{F.merchant=mer.value;if(!F.catTouched||F.catAuto){const c=autoCat(mer.value);if(c){F.cat=c;F.catAuto=true}else if(F.catAuto){F.cat=null;F.catAuto=false}drawCats()}};
   $("fDate").onchange=ev=>F.date=ev.target.value||today();
   $("fNote").oninput=ev=>F.note=ev.target.value;
+  $("fNoteBtn").onclick=()=>{$("fNoteBtn").hidden=true;$("fNoteF").hidden=false;$("fNote").focus()};
   $("fInst").onchange=ev=>{F.inst=+ev.target.value;drawAmount()};
   $("fMethod").querySelectorAll("button").forEach(b=>b.onclick=()=>{F.method=b.dataset.m;drawMethod()});
   $("keypad").querySelectorAll("button").forEach(b=>b.onclick=()=>{press(b.dataset.k);vibrate(8)});
@@ -442,7 +470,7 @@ function drawCats(){
   $("autoTag").hidden=!F.catAuto;
   const sel=box.querySelector('[aria-pressed="true"]');if(sel&&F.catAuto)sel.scrollIntoView({block:"nearest",inline:"center",behavior:"smooth"});
 }
-function reopenAdd(){const keep=F;openAdd(keep.id?{edit:keep.id}:{});Object.assign(F,keep);$("fMer").value=F.merchant;$("fDate").value=F.date;$("fNote").value=F.note;$("fInst").value=F.inst;drawCats();drawMethod();drawAmount()}
+function reopenAdd(){const keep=F;openAdd(keep.id?{edit:keep.id}:{});Object.assign(F,keep);$("fMer").value=F.merchant;$("fDate").value=F.date;$("fNote").value=F.note;if(F.note){$("fNoteBtn").hidden=true;$("fNoteF").hidden=false}$("fInst").value=F.inst;drawCats();drawMethod();drawAmount();drawRec()}
 
 function saveForm(){
   const total=effectiveTotal();if(!total)return;const orig=origOf();
@@ -481,7 +509,7 @@ function removeExpense(e){
 /* ================= budget ================= */
 function openBudget(){
   openSheet(`<div class="sheet-h"><h3 id="sheetTitle">תקציב חודשי</h3>${xBtn}</div>
-  <p style="color:var(--muted);font-size:14px;margin:4px 0 0">כמה את/ה רוצה להוציא בחודש? האפליקציה תראה כמה נשאר ואיזה סכום אפשר להוציא בכל יום.</p>
+  <p style="color:var(--muted);font-size:14px;margin:4px 0 0">כמה אתם רוצים להוציא בחודש? האפליקציה תראה כמה נשאר ואיזה סכום אפשר להוציא בכל יום.</p>
   <label class="field"><span style="font-family:var(--display);font-size:20px;color:var(--muted)">₪</span><input id="bIn" inputmode="numeric" placeholder="למשל 6000" style="font-family:var(--display);font-size:22px;font-weight:600"></label>
   <button class="save" id="bSave">שמירה</button>${S.budget?'<div class="del-row"><button class="btn danger" id="bDel">הסרת התקציב</button></div>':""}`);
   const i=$("bIn");i.value=S.budget||"";setTimeout(()=>i.focus(),300);
@@ -574,7 +602,7 @@ function openRecEdit(id){
 /* ================= confirm ================= */
 function openConfirm(title,text,btn,fn,back){
   openSheet(`<div class="sheet-h"><h3 id="sheetTitle">${esc(title)}</h3>${xBtn}</div><p style="color:var(--muted);margin:6px 0 4px">${esc(text)}</p>
-  <button class="save" id="okBtn" style="background:var(--bad);color:#fff">${esc(btn)}</button><div class="del-row"><button class="btn" id="noBtn">ביטול</button></div>`);
+  <button class="save" id="okBtn" style="background:var(--bad);color:var(--bad-fg)">${esc(btn)}</button><div class="del-row"><button class="btn" id="noBtn">ביטול</button></div>`);
   $("okBtn").onclick=()=>{closeSheet();fn()};
   $("noBtn").onclick=()=>{back?openCats():closeSheet()};
 }
@@ -607,7 +635,7 @@ $("restoreFile").onchange=async ev=>{
   try{const s=JSON.parse(await f.text());if(s.v!==2||!Array.isArray(s.expenses))throw 0;
     const rc=s.receipts||{};delete s.receipts;
     for(const id in rc){try{const bin=atob(rc[id].data);const u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);await IDB.put(id,new Blob([u],{type:rc[id].type}))}catch{}}
-    localStorage.setItem(KEY,JSON.stringify(s));S=load();save();applyTheme();render();toast(`שוחזרו ${S.expenses.length} תנועות ו-${(S.items||[]).length} מוצרים`)}catch{toast("הקובץ לא נראה כמו גיבוי של קופה קטנה")}
+    localStorage.setItem(KEY,JSON.stringify(s));S=load();save();applyTheme();render();{const k=(S.items||[]).length;toast(`שוחזרו ${plural(S.expenses.length,"תנועה אחת","תנועות")} ${k===1?"ומוצר אחד":`ו-${k} מוצרים`}`)}}catch{toast("הקובץ לא נראה כמו גיבוי של קופה קטנה")}
   ev.target.value="";
 };
 function copy(t){copyText(t)}

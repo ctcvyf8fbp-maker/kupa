@@ -27,7 +27,7 @@
   --bg:#f3f4f8; --surface:#ffffff; --sunk:#eceef4; --fg:#121a2f; --muted:#5b6378; --line:#e2e5ed;
   --ink:#17213f; --ink-2:#24305a; --ink-fg:#ffffff; --ink-muted:#aab3d1;
   --accent:#ff6a3d; --accent-press:#e85a2f; --accent-fg:#17213f; --accent-soft:#ffe9e1; --accent-text:#bd3f0e;
-  --good:#1b7f50; --warn:#a35f00; --bad:#c0313f;
+  --good:#1b7f50; --warn:#a35f00; --bad:#c0313f; --bad-fg:#fff;
   --shadow:0 1px 2px rgba(18,26,47,.06),0 6px 20px rgba(18,26,47,.06);
   --display:"Rubik",system-ui,-apple-system,sans-serif; --body:"Heebo",system-ui,-apple-system,sans-serif;
   --r:20px; --r-sm:12px;
@@ -37,14 +37,14 @@
   --bg:#0c1020; --surface:#151a2d; --sunk:#1e2439; --fg:#eef0f7; --muted:#9aa2ba; --line:#272e47;
   --ink:#1d2850; --ink-2:#2a3768; --ink-fg:#ffffff; --ink-muted:#b3bbdb;
   --accent:#ff7d55; --accent-press:#ff6a3d; --accent-fg:#1a0d06; --accent-soft:#3a2219; --accent-text:#ff7d55;
-  --good:#4cc78a; --warn:#f0a83a; --bad:#ff6b7a;
+  --good:#4cc78a; --warn:#f0a83a; --bad:#ff6b7a; --bad-fg:#0c1020;
   --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
   color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0c1020; --surface:#151a2d; --sunk:#1e2439; --fg:#eef0f7; --muted:#9aa2ba; --line:#272e47;
   --ink:#1d2850; --ink-2:#2a3768; --ink-fg:#ffffff; --ink-muted:#b3bbdb;
   --accent:#ff7d55; --accent-press:#ff6a3d; --accent-fg:#1a0d06; --accent-soft:#3a2219; --accent-text:#ff7d55;
-  --good:#4cc78a; --warn:#f0a83a; --bad:#ff6b7a;
+  --good:#4cc78a; --warn:#f0a83a; --bad:#ff6b7a; --bad-fg:#0c1020;
   --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
   color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -74,6 +74,9 @@ svg{display:block}
 .month button:hover{background:var(--sunk);color:var(--fg)}
 .month button:disabled{opacity:.25;cursor:default;background:none}
 .month span{min-width:92px;text-align:center;font-weight:600;font-size:14px}
+.top>*{min-width:0}
+@media (max-width:380px){.top{gap:8px}.top-r{gap:6px}.brand{gap:8px}.brand h1{font-size:17px}.brand svg{width:32px;height:32px}.month button{width:28px;height:28px}.month span{min-width:64px}.gear{width:36px;height:36px}}
+@media (max-width:340px){.brand h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
 
 /* hero */
 .hero{background:radial-gradient(120% 140% at 100% 0%,var(--ink-2) 0%,var(--ink) 55%);color:var(--ink-fg);border-radius:24px;padding:22px 22px 18px;position:relative;overflow:hidden;box-shadow:var(--shadow)}
@@ -165,11 +168,11 @@ svg{display:block}
 .legend em{font-style:normal;color:var(--muted);font-size:13px}
 .trend{display:flex;align-items:flex-end;gap:10px;height:150px;position:relative;padding-top:20px}
 .trend .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end;min-width:0}
-.trend .bar{width:100%;max-width:40px;background:var(--sunk);border-radius:8px 8px 4px 4px;position:relative;min-height:4px}
+.trend .bar{width:100%;max-width:40px;background:var(--sunk);border-radius:8px 8px 4px 4px;position:relative;min-height:4px;flex-shrink:0}
 .trend .col.cur .bar{background:var(--accent)}
-.trend .col small{font-size:12px;color:var(--muted)}
+.trend .col small{font-size:12px;line-height:18px;color:var(--muted)}
 .trend .col.cur small{color:var(--fg);font-weight:600}
-.trend .val{font-size:11px;color:var(--muted);white-space:nowrap}
+.trend .val{font-size:11px;line-height:16px;color:var(--muted);white-space:nowrap}
 .trend .bline{position:absolute;left:0;right:0;border-top:1.5px dashed color-mix(in srgb,var(--muted) 50%,transparent)}
 .trend .bline span{position:absolute;top:-18px;left:0;font-size:11px;color:var(--muted)}
 .kv{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
@@ -293,6 +296,13 @@ a.set-item{color:inherit;text-decoration:none}
 .keypad button:active{background:var(--line)}
 .save{margin-top:12px;width:100%;height:56px;border-radius:16px;background:var(--accent);color:var(--accent-fg);font-weight:700;font-size:17px;font-family:var(--display);transition:opacity .15s}
 .save:disabled{opacity:.35;cursor:default}
+.padfoot{position:sticky;bottom:0;z-index:2;margin:10px -18px 0;padding:2px 18px calc(14px + env(safe-area-inset-bottom,0px));background:var(--surface);box-shadow:0 -1px 0 var(--line)}
+.sheet:has(.padfoot){padding-bottom:0}
+.sheet:has(.padfoot) .del-row{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+.padfoot .keypad{margin-top:10px}
+.padfoot .save{margin-top:10px}
+.notebtn{display:block;margin:10px auto 0;padding:6px 12px;border-radius:999px;font-size:14px;font-weight:600;color:var(--accent-text)}
+@media (max-height:760px){#keypad{gap:6px}#keypad button{height:44px;font-size:22px}.padfoot .save{height:50px}.amount-disp{padding:4px 0 0}.amount-disp .val{font-size:44px}.amount-disp .caret{height:38px}}
 .del-row{display:flex;justify-content:center;margin-top:8px}
 .form-grid{display:flex;flex-direction:column;gap:2px}
 .label{font-size:13px;color:var(--muted);font-weight:500;margin-top:12px;display:block}
@@ -477,7 +487,9 @@ a.set-item{color:inherit;text-decoration:none}
 /* toast */
 .toast{position:fixed;z-index:60;left:0;right:0;margin:0 auto;bottom:calc(var(--tabbar) + 18px + env(safe-area-inset-bottom,0px));width:max-content;max-width:calc(100% - 32px);background:var(--fg);color:var(--bg);padding:10px 12px 10px 18px;border-radius:16px;font-weight:500;font-size:14px;display:flex;align-items:center;gap:14px;
   opacity:0;transform:translateY(10px);transition:.22s;pointer-events:none;box-shadow:0 10px 30px rgba(0,0,0,.25)}
-.toast.on{opacity:1;transform:none;pointer-events:auto}
+.toast.on{opacity:1;transform:none}
+/* a message never blocks the keypad or buttons under it; only its own button takes taps */
+.toast.on button{pointer-events:auto}
 .toast button{color:var(--accent);font-weight:700;padding:4px 8px}
 
 .view{display:flex;flex-direction:column;gap:16px;animation:fade .25s ease}
