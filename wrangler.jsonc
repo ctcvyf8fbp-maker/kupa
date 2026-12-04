@@ -1,6 +1,16 @@
-// Cloudflare: serve this folder as a static site (no build step).
+// Cloudflare: serve this folder as a static site (no build step), plus a small Worker for the
+// optional reminder notifications (server/worker.js). Files that exist are served directly; the
+// Worker answers the /api/ addresses and hands anything else back to the static files.
 {
   "name": "kupa",
+  "main": "server/worker.js",
   "compatibility_date": "2025-09-01",
-  "assets": { "directory": "./" }
+  "assets": { "directory": "./", "binding": "ASSETS" },
+  "durable_objects": {
+    "bindings": [
+      { "name": "BOX", "class_name": "PushBox" },
+      { "name": "KEYS", "class_name": "PushKeys" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PushBox", "PushKeys"] }]
 }

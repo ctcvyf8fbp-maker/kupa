@@ -5,3 +5,5 @@
 wrangler.jsonc
 README.md
 firestore.rules
+server
+.wrangler

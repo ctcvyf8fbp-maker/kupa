@@ -1,6 +1,6 @@
 "use strict";
 /* ================= constants ================= */
-const APP_VERSION="8 · 4.12.2026";
+const APP_VERSION="9 · 4.12.2026";
 const DEMO=(()=>{try{if(new URLSearchParams(location.search).has("demo"))sessionStorage.setItem("kupa-demo","1");return sessionStorage.getItem("kupa-demo")==="1"}catch{return false}})();
 const KEY=DEMO?"kupa-demo-v1":"kupa-v2", OLDKEY="kupa-v1";
 const COLORS=["#3f9b6b","#e0703c","#3d7fd1","#8a5cd0","#d4487a","#c99a1c","#1f9d9d","#7a8299","#e05a5a","#5aa6e0","#b5651d","#6b9b2a"];
@@ -61,7 +61,7 @@ function load(){
   return s;
 }
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch{toast("השמירה נכשלה: אין מקום בזיכרון הדפדפן")}}
-function save(){saveLocal();if(typeof Sync!=="undefined"&&Sync.on)Sync.push()}
+function save(){saveLocal();if(typeof Sync!=="undefined"&&Sync.on)Sync.push();Push.soon()}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch{}
 
 const catOf=id=>S.cats.find(c=>c.id===id)||S.cats.find(c=>c.id==="other");
@@ -291,6 +291,7 @@ function settingsView(){
   ${toolsCard()}
   <section class="card"><div class="card-h"><h2>כללי</h2></div><div class="set-list">
     ${lockRow()}
+    ${notifyRow()}
     ${installRow()}
     <button class="set-item" data-act="budget"><div class="si"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 9.5c0-1.2 1.3-2 3-2s3 .8 3 2-1.3 1.8-3 2.3-3 1.1-3 2.4 1.3 2 3 2 3-.8 3-2"/></svg></div><div><b>תקציב חודשי</b><small class="num">${S.budget?fmt(S.budget)+" ₪":"לא הוגדר"}</small></div><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 6-6 6 6 6"/></svg></button>
     <button class="set-item" data-act="cats"><div class="si"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></div><div><b>קטגוריות</b><small>${S.cats.length} קטגוריות · הוספה, עריכה ומילות זיהוי</small></div><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 6-6 6 6 6"/></svg></button>
@@ -344,6 +345,8 @@ function act(a){
     else openConfirm("למחוק את כל הנתונים?",`כל ההוצאות, הקבלות, המוצרים בכספת וההגדרות יימחקו מהמכשיר הזה, כולל הנעילה${Sync.on?", ותצאו מהבית המשותף":""}. אי אפשר לבטל את זה. כדאי לגבות קודם.`,"מחיקת הכול",wipeAll)}
 }
 async function wipeAll(){
+  // reminders: deleted from the server, and this phone stops receiving them
+  try{await Push.off(true)}catch{}
   if(Sync.on&&Sync.db){
     try{await Sync.ref().update({members:firebase.firestore.FieldValue.arrayRemove(Sync.uid)})}catch{}
     try{Sync.detach();await Sync.db.terminate();await Sync.db.clearPersistence();await firebase.auth().signOut()}catch{}
@@ -646,7 +649,9 @@ function intake(){
   // Shortcut and invite links carry their details after "#", which browsers never send to the
   // web server, so purchase amounts and invite codes stay on the phone. Old "?" links still work.
   const h=new URLSearchParams(location.hash.slice(1));
-  const p=["amount","add","join","sms"].some(k=>h.has(k))?h:new URLSearchParams(location.search);
+  const p=["amount","add","join","sms","go"].some(k=>h.has(k))?h:new URLSearchParams(location.search);
+  // a tap on a reminder notification (see push.js)
+  if(p.has("go")){const g=p.get("go");history.replaceState(null,"",location.pathname);Push.go(g);return}
   if(p.has("join")){const code=p.get("join");history.replaceState(null,"",location.pathname);tab="settings";render();openJoin(code);return}
   // a charge message from the card company, sent by an automation or by "share" (see charges.js)
   if(p.has("sms")){const text=(p.get("sms")||"").slice(0,6000),from=(p.get("from")||p.get("title")||"").slice(0,80);history.replaceState(null,"",location.pathname);intakeSms(text,from);return}
@@ -906,7 +911,7 @@ async function openReceipt(rid,type,title){
 /* ================= boot ================= */
 window.addEventListener("hashchange",intake);
 if(DEMO)ensureDemo();
-applyTheme();if(DEMO||!Sync.saved())runRecurring();demoBanner();render();intake();if(!DEMO)Sync.start();Lock.init();maybeOnboard();
+applyTheme();if(DEMO||!Sync.saved())runRecurring();demoBanner();render();intake();if(!DEMO)Sync.start();Lock.init();maybeOnboard();Push.init();
 if("serviceWorker" in navigator&&location.protocol==="https:"){
   // When a new version is published: pick it up right away instead of on the next visit.
   const hadSW=!!navigator.serviceWorker.controller;let reloading=false;

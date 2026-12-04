@@ -152,7 +152,7 @@ function installCard(){
 }
 
 /* ================= onboarding ================= */
-const TERMS_V="2026-12-03b";
+const TERMS_V="2026-12-04";
 function maybeOnboard(){
   if(DEMO)return;
   let seen=false;try{seen=localStorage.getItem("kupa-onboarded")==="1"}catch{}
@@ -186,7 +186,7 @@ function showOnboarding(){
     ["📊","רואים לאן הכסף הולך","תקציב לחודש ולכל קטגוריה, הכנסות מול הוצאות, יעדי חיסכון, ומנויים שהתייקרו."],
     ["🛡️","לא מפספסים אחריות","מצלמים חשבונית של מוצר, ומקבלים תזכורת לפני שהאחריות או זמן ההחזרה נגמרים."],
     IOS&&!installed()?["📲","פותחים מהמסך הבית","באייפון כדאי להוסיף את קופה קטנה למסך הבית ולפתוח אותה משם, עוד לפני שמתחילים לרשום. ככה היא נפתחת כמו אפליקציה, והנתונים נשמרים לאורך זמן.",1]:null,
-    ["🔒","הכול נשאר אצלכם",`אין הרשמה ואין שרת: מה שתרשמו נשמר רק בטלפון. אפשר גם לנעול את האפליקציה בקוד וב${BIO}.`]].filter(Boolean);
+    ["🔒","הכול נשאר אצלכם",`אין הרשמה, ומה שתרשמו נשמר רק בטלפון. אפשר גם לנעול את האפליקציה בקוד וב${BIO}.`]].filter(Boolean);
   let i=0;
   const draw=()=>{const[s1,t,d,how]=steps[i];
     openSheet(`<div class="onb"><div class="onb-ic">${s1}</div><h3 id="sheetTitle">${t}</h3><p>${d}</p>
@@ -703,7 +703,7 @@ document.addEventListener("click",e=>{
   const a=b.dataset.xact;
   if(a==="income")openIncomes();else if(a==="goalnew")openGoal(null);else if(a==="cats")openCats();
   else if(a==="summary")openSummary(mkey(view)===mkey(new Date())?null:view);else if(a==="import")openImport();else if(a==="calendar")exportCalendar();
-  else if(a==="lock")openLockSettings();else if(a==="onboard"){DEMO?showOnboarding():startDemo()}
+  else if(a==="lock")openLockSettings();else if(a==="notify")openNotify();else if(a==="onboard"){DEMO?showOnboarding():startDemo()}
   else if(a==="report")saveReport(view);
   else if(a==="install")openInstall();
   else if(a==="installoff"){try{localStorage.setItem("kupa-install-off","1")}catch{}render();toast("אפשר להוסיף בכל זמן מההגדרות")}
