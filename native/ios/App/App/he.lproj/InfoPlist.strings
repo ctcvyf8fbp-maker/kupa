@@ -1,0 +1,3 @@
+/* The name under the icon and in Shortcuts. Info.plist keeps an English name, because sideloading tools
+   (SideStore, AltStore) send it to Apple as the App ID name, and Apple accepts only Latin letters there. */
+"CFBundleDisplayName" = "קופה קטנה";

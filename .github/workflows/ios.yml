@@ -58,6 +58,9 @@ jobs:
           APP="$RUNNER_TEMP/dev/Build/Products/Release-iphoneos/App.app"
           test -f "$APP/public/index.html"
           test -f "$APP/public/native.js"
+          # the Hebrew name under the icon (Info.plist itself has "Kupa", which SideStore can send to Apple)
+          grep -q "קופה קטנה" "$APP/he.lproj/InfoPlist.strings" || plutil -p "$APP/he.lproj/InfoPlist.strings" | grep -q "קופה קטנה"
+          test "$(/usr/libexec/PlistBuddy -c "Print :CFBundleDisplayName" "$APP/Info.plist")" = "Kupa"
           mkdir -p "$RUNNER_TEMP/ipa/Payload"
           cp -R "$APP" "$RUNNER_TEMP/ipa/Payload/"
           # the Shortcuts action "רישום תשלום" (Payments.swift): Xcode lists it in Metadata.appintents
