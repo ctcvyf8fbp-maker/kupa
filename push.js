@@ -5,6 +5,8 @@
    stays on the device (in IndexedDB, where the service worker can read it too). The server
    (server/worker.js) keeps only that encrypted list and the push address, and sends each reminder
    at its time; sw.js decrypts it and shows it. The server can't read the reminders.
+   Inside the iPhone/Android app (Capacitor) there's no web push: the same reminders are handed to
+   the phone's own scheduler (local notifications), and nothing goes to the server at all.
    Loaded before the main script; uses its globals at call time. */
 
 const ICON_BELL='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';
@@ -15,8 +17,12 @@ const Push={
   // sig + at (what was last sent, and when), n (how many are waiting), err (last failed send)
   st:(()=>{try{return JSON.parse(localStorage.getItem("kupa-push"))||{}}catch{return{}}})(),
   keep(){try{localStorage.setItem(this.KEY,JSON.stringify(this.st))}catch{}},
-  ok(){return !DEMO&&window.isSecureContext&&"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window},
-  defT(){return{daily:true,recur:true,warranty:true,month:true,apple:IOS||S.expenses.some(e=>e.src==="wallet")}},
+  ok(){return !DEMO&&(!!this.ln()||window.isSecureContext&&"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window)},
+  // the app version (Capacitor): reminders scheduled on the phone itself
+  ln(){const C=window.Capacitor;return C&&C.isNativePlatform&&C.isNativePlatform()&&C.Plugins&&C.Plugins.LocalNotifications||null},
+  perm:"",
+  denied(){return this.ln()?this.perm==="denied":"Notification" in window&&Notification.permission==="denied"},
+  defT(){return{daily:true,recur:true,warranty:true,month:true,apple:!NATIVE&&(IOS||S.expenses.some(e=>e.src==="wallet"))}},
   types(){return{...this.defT(),...(this.st.t||{})}},
 
   b64(buf){const a=new Uint8Array(buf);let s="";for(let i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")},
@@ -72,7 +78,7 @@ const Push={
     if(T.month&&S.expenses.length)for(let k=1;k<=2;k++){const d=new Date(now.getFullYear(),now.getMonth()+k,1),pm=new Date(d.getFullYear(),d.getMonth()-1,1);
       add(at(d,10),62,{t:`הסיכום של ${MONTHS[pm.getMonth()]} מוכן`,b:"כמה הוצאתם, על מה, ואיך זה ביחס לחודש שלפני.",g:"month",go:"summary:"+mkey(pm)})}
     // Saturday evening, after the week's payments
-    if(T.apple)for(let i=0;i<63;i++){const d=dayN(i);if(d.getDay()===6)add(at(d,20,30),62,{t:"יש תשלומי אפל פיי לייבא?",b:"פותחים את הקובץ kupa.txt, ומה שנקנה השבוע נרשם.",g:"apple",go:"msgfile"})}
+    if(T.apple&&!NATIVE)for(let i=0;i<63;i++){const d=dayN(i);if(d.getDay()===6)add(at(d,20,30),62,{t:"יש תשלומי אפל פיי לייבא?",b:"פותחים את הקובץ kupa.txt, ומה שנקנה השבוע נרשם.",g:"apple",go:"msgfile"})}
     return out.sort((a,b)=>a.at-b.at).slice(0,100);
   },
 
@@ -80,6 +86,7 @@ const Push={
   async sync(force){
     const st=this.st;
     if(!st.on||!this.ok())return null;
+    if(this.ln())return this.syncLocal(force);
     if(this.busy){this.again=true;return null}
     this.busy=true;
     try{
@@ -102,6 +109,26 @@ const Push={
     }catch(e){return null}
     finally{this.busy=false;if(this.again){this.again=false;this.soon()}}
   },
+  // the app version: replace what's scheduled on the phone (an iPhone keeps up to 64 per app)
+  async syncLocal(force){
+    const st=this.st,ln=this.ln();
+    if(this.busy){this.again=true;return null}
+    this.busy=true;
+    try{
+      const p=await ln.checkPermissions();this.perm=p.display;
+      if(p.display!=="granted"){st.on=false;st.lost=true;this.keep();if(tab==="settings")render();return null}
+      const plan=this.plan().slice(0,60);
+      const sig=this.hash("local|"+JSON.stringify(plan));
+      if(!force&&sig===st.sig&&Date.now()-(st.at||0)<20*3600e3)return{same:true};
+      await this.clearLocal();
+      if(plan.length)await ln.schedule({notifications:plan.map((x,i)=>({id:i+1,title:x.t,body:x.b,schedule:{at:new Date(x.at),allowWhileIdle:true},extra:{go:x.go||""},threadIdentifier:x.g}))});
+      Object.assign(st,{sig,at:Date.now(),n:plan.length,err:""});this.keep();
+      if(tab==="settings")render();
+      return{ok:true,n:plan.length};
+    }catch(e){return null}
+    finally{this.busy=false;if(this.again){this.again=false;this.soon()}}
+  },
+  async clearLocal(){const ln=this.ln();const old=((await ln.getPending())||{}).notifications||[];if(old.length)await ln.cancel({notifications:old.map(n=>({id:n.id}))})},
   soon(){if(!this.st.on||DEMO)return;clearTimeout(this.timer);this.timer=setTimeout(()=>this.sync(),2500)},
 
   // runs from a tap: the phone asks for permission only right after one
@@ -109,6 +136,15 @@ const Push={
     if(this.busyOn)return;this.busyOn=true;
     const st=this.st;
     try{
+      if(this.ln()){
+        const ln=this.ln();let p=await ln.checkPermissions();
+        if(p.display!=="granted"&&p.display!=="denied")p=await ln.requestPermissions();
+        this.perm=p.display;
+        if(p.display!=="granted"){toast("ההתראות לא אושרו. אפשר לאשר אותן בהגדרות הטלפון");return}
+        Object.assign(st,{on:true,t:T||this.types(),hour:+st.hour||21,sig:"",err:"",lost:false});this.keep();
+        if(!await this.sync(true))throw new Error("schedule");
+        toast("ההתראות הופעלו");return;
+      }
       let perm=Notification.permission;
       if(perm==="default")perm=await new Promise(res=>{try{const p=Notification.requestPermission(res);if(p&&p.then)p.then(res,()=>res(Notification.permission))}catch{res(Notification.permission)}});
       if(perm!=="granted"){toast(perm==="denied"?"ההתראות לא אושרו. אפשר לאשר אותן בהגדרות הטלפון":"ההתראות לא הופעלו");return}
@@ -122,13 +158,14 @@ const Push={
       Object.assign(st,{on:true,vk,t:T||this.types(),hour:+st.hour||21,sig:"",err:"",lost:false});this.keep();
       if(!await this.sync(true))throw new Error("sync");
       toast("ההתראות הופעלו");
-    }catch(e){st.on=false;this.keep();toast("לא הצלחנו להפעיל התראות. בדקו שיש אינטרנט ונסו שוב")}
+    }catch(e){st.on=false;this.keep();toast(this.ln()?"לא הצלחנו להפעיל התראות. נסו שוב":"לא הצלחנו להפעיל התראות. בדקו שיש אינטרנט ונסו שוב")}
     finally{this.busyOn=false;render();if($("sheet").classList.contains("on")&&$("nOn"))openNotify()}
   },
   // wipe: also forget this device's name and key (when all the app's data is deleted)
   async off(wipe){
     const st=this.st,id=st.id,tok=st.tok;
     Object.assign(st,{on:false,sig:"",n:0,err:""});this.keep();
+    if(this.ln()){try{await this.clearLocal()}catch{}if(wipe){this.st={};try{localStorage.removeItem(this.KEY)}catch{}}return}
     try{const reg=await this.reg(3000);const s=await reg.pushManager.getSubscription();if(s)await s.unsubscribe()}catch{}
     if(id&&tok)try{await this.post("off",{})}catch{}
     if(wipe){try{await this.kv("k",undefined,true)}catch{}this.st={};try{localStorage.removeItem(this.KEY)}catch{}}
@@ -136,6 +173,10 @@ const Push={
   async test(){
     const b=$("nTest");if(b)b.disabled=true;
     try{
+      if(this.ln()){
+        await this.ln().schedule({notifications:[{id:99999,title:"ההתראות עובדות",body:"ככה ייראו התזכורות מקופה קטנה.",schedule:{at:new Date(Date.now()+4000)},extra:{go:""}}]});
+        toast("התראת בדיקה תגיע בעוד כמה שניות");return;
+      }
       if(!await this.sync(true)){toast("אין חיבור לשרת כרגע. נסו שוב בעוד רגע");return}
       const d=await this.seal({t:"ההתראות עובדות",b:"ככה ייראו התזכורות מקופה קטנה.",g:"test"},await this.ckey());
       const r=await this.post("test",{d});const j=await r.json().catch(()=>({}));
@@ -158,7 +199,17 @@ const Push={
     else if(k==="msgfile")openApplePayImport();
   },
   init(){
-    if(DEMO||!("serviceWorker" in navigator))return;
+    if(DEMO)return;
+    const ln=this.ln();
+    if(ln){
+      // a tap on a reminder (also when it started the app)
+      try{ln.addListener("localNotificationActionPerformed",e=>{const g=e&&e.notification&&e.notification.extra&&e.notification.extra.go;if(g)this.go(g)})}catch{}
+      ln.checkPermissions().then(p=>{this.perm=p.display;if(tab==="settings")render()}).catch(()=>{});
+      document.addEventListener("visibilitychange",()=>{if(!document.hidden)this.soon()});
+      if(this.st.on)setTimeout(()=>this.sync(),1500);
+      return;
+    }
+    if(!("serviceWorker" in navigator))return;
     navigator.serviceWorker.addEventListener("message",e=>{const d=e.data;if(d&&d.kupa==="go")this.go(d.go)});
     document.addEventListener("visibilitychange",()=>{if(!document.hidden)this.soon()});
     if(this.st.on)setTimeout(()=>this.sync(),2000);
@@ -166,7 +217,7 @@ const Push={
   status(){
     const st=this.st;
     if(!this.ok())return IOS&&!installed()?"באייפון: אחרי הוספה למסך הבית":"הדפדפן הזה לא תומך בהתראות";
-    if(Notification.permission==="denied")return "חסומות בהגדרות הטלפון";
+    if(this.denied())return "חסומות בהגדרות הטלפון";
     if(st.on)return st.err?"פועלות · השליחה האחרונה לא הצליחה":"פועלות"+(st.n?" · "+plural(st.n,"תזכורת אחת בתור","תזכורות בתור"):"");
     return st.lost?"כבויות. ההרשאה בוטלה בטלפון":"כבויות. תזכורות על חיובים קבועים, אחריות וסיכום חודשי";
   }
@@ -184,15 +235,15 @@ function openNotify(){
       $("nInst").onclick=()=>openInstall();return}
     openSheet(head+`<p class="hint" style="margin:0">הדפדפן הזה לא תומך בהתראות. ${IOS?"צריך iOS 16.4 ומעלה.":"אפשר לנסות בכרום, באדג׳, בפיירפוקס או בספארי."}</p>`);return;
   }
-  if(Notification.permission==="denied"){
-    openSheet(head+`<p class="hint" style="margin:0">ההתראות חסומות. ${IOS?"כדי לפתוח אותן: בהגדרות של האייפון ← „עדכונים” ← „קופה קטנה”, ומדליקים את העדכונים.":"כדי לפתוח אותן: בהגדרות האתר בדפדפן (הסמל שליד הכתובת) ← התראות ← לאפשר."} אחר כך חוזרים לכאן.</p>`);return;
+  if(Push.denied()){
+    openSheet(head+`<p class="hint" style="margin:0">ההתראות חסומות. ${IOS?"כדי לפתוח אותן: בהגדרות של האייפון ← „עדכונים” ← „קופה קטנה”, ומדליקים את העדכונים.":Push.ln()?"כדי לפתוח אותן: בהגדרות הטלפון ← אפליקציות ← קופה קטנה ← התראות ← לאפשר.":"כדי לפתוח אותן: בהגדרות האתר בדפדפן (הסמל שליד הכתובת) ← התראות ← לאפשר."} אחר כך חוזרים לכאן.</p>`);return;
   }
   const T=Push.types(),on=!!st.on;
   const types=[["daily","תזכורת ערב לרשום הוצאות","רק בימים שעוד לא נרשמה בהם הוצאה"],
     ["recur","חיובים קבועים","ערב לפני שחיוב קבוע יורד"],
     ["warranty","אחריות והחזרות","חודש ושבוע לפני שהאחריות נגמרת, ויומיים לפני סוף זמן ההחזרה"],
     ["month","סיכום חודשי","ב-1 בחודש, עם הסיכום של החודש שעבר"],
-    IOS||T.apple?["apple","ייבוא תשלומי אפל פיי","פעם בשבוע, במוצאי שבת"]:null].filter(Boolean);
+    !NATIVE&&(IOS||T.apple)?["apple","ייבוא תשלומי אפל פיי","פעם בשבוע, במוצאי שבת"]:null].filter(Boolean);
   const note=on?(st.err?`<p class="hint" style="margin:0;color:var(--bad)">השליחה האחרונה לא הצליחה (קוד ${esc(st.err)}). אפשר לשלוח התראת בדיקה, ואם זה חוזר, לכבות ולהפעיל שוב.</p>`
       :`<p class="hint" style="margin:0">ההתראות פועלות. ${st.n?plural(st.n,"תזכורת אחת מחכה","תזכורות מחכות")+" לשבועות הקרובים.":"כרגע אין תזכורות לשבועות הקרובים."}</p>`)
     :`<p class="hint" style="margin:0">קופה קטנה יכולה להזכיר לכם דברים, גם כשהיא סגורה. מה להזכיר?</p>`;
@@ -201,7 +252,8 @@ function openNotify(){
    <label class="field" id="nHourF"${T.daily?"":" hidden"}><span style="color:var(--muted);font-size:14px;white-space:nowrap">שעת התזכורת בערב</span><select id="nHour">${[19,20,21,22,23].map(h=>`<option value="${h}"${(+st.hour||21)===h?" selected":""}>${h}:00</option>`).join("")}</select></label>
    ${on?`<div class="btn-row" style="margin-top:14px"><button class="btn" id="nTest">שליחת התראת בדיקה</button><button class="btn danger" id="nOff">כיבוי ההתראות</button></div>`
      :`<button class="save" id="nOn">הפעלת התראות</button><p class="hint" style="text-align:center">${IOS?"האייפון":"הדפדפן"} ישאל אם לאשר התראות.</p>`}
-   <p class="legal-note">כדי שתזכורת תגיע בזמן גם כשהאפליקציה סגורה, היא נשמרת מראש בשרת של קופה קטנה. כל תזכורת מוצפנת בטלפון לפני שהיא יוצאת ממנו, כך שהשרת לא יכול לקרוא אותה. <a href="legal.html#push" target="_blank" rel="noopener">מה בדיוק נשמר</a></p>`);
+   <p class="legal-note">${Push.ln()?"התזכורות מתוזמנות בתוך הטלפון הזה, ושום דבר לא נשלח לשרת."
+     :`כדי שתזכורת תגיע בזמן גם כשהאפליקציה סגורה, היא נשמרת מראש בשרת של קופה קטנה. כל תזכורת מוצפנת בטלפון לפני שהיא יוצאת ממנו, כך שהשרת לא יכול לקרוא אותה. <a href="legal.html#push" target="_blank" rel="noopener">מה בדיוק נשמר</a>`}</p>`);
   const cur=()=>{const t={...T};$("sheet").querySelectorAll("[data-nt]").forEach(c=>t[c.dataset.nt]=c.checked);return t};
   $("sheet").querySelectorAll("[data-nt]").forEach(c=>c.onchange=()=>{st.t=cur();Push.keep();$("nHourF").hidden=!st.t.daily;Push.soon();if(on)render()});
   $("nHour").onchange=()=>{st.hour=+$("nHour").value;Push.keep();Push.soon()};

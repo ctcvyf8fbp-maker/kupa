@@ -1,0 +1,109 @@
+# Builds the iPhone app (native/) on GitHub's Mac machines:
+#  - kupa.ipa, unsigned. SideStore, iloader or Sideloadly sign it with a free Apple ID on the way to the phone.
+#  - a short run in the iPhone Simulator: screenshots, the app's log, and a test of a kupaktana:// link.
+# Runs when native/ or this file changes, or by hand (Actions, "iPhone app", Run workflow).
+name: iPhone app
+
+on:
+  workflow_dispatch:
+  push:
+    paths: ["native/**", ".github/workflows/ios.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Web files into the app
+        working-directory: native
+        run: |
+          npm ci
+          node build.mjs
+
+      - name: Tools
+        run: |
+          sw_vers
+          xcodebuild -version
+          mkdir -p out
+
+      - name: Build for iPhone (unsigned .ipa)
+        working-directory: native/ios/App
+        run: |
+          LOG="$GITHUB_WORKSPACE/out/build-iphone.log"
+          if ! xcodebuild -project App.xcodeproj -scheme App -configuration Release \
+              -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/dev" \
+              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+              build > "$LOG" 2>&1; then
+            grep -E "error:" "$LOG" | sort -u | head -20 | while IFS= read -r l; do echo "::error::${l:0:900}"; done
+            tail -60 "$LOG"
+            exit 1
+          fi
+          grep -E "warning:.*SceneDelegate" "$LOG" | sort -u | head -20 || true
+          APP="$RUNNER_TEMP/dev/Build/Products/Release-iphoneos/App.app"
+          test -f "$APP/public/index.html"
+          test -f "$APP/public/native.js"
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$APP" "$RUNNER_TEMP/ipa/Payload/"
+          (cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/out/kupa.ipa" Payload)
+          ls -la "$GITHUB_WORKSPACE/out"
+          /usr/libexec/PlistBuddy -c "Print" "$APP/Info.plist" | head -80
+
+      - name: Simulator
+        working-directory: native/ios/App
+        run: |
+          read -r DT RT < <(xcrun simctl list runtimes -j | python3 -c '
+          import json, re, sys
+          rts = [r for r in json.load(sys.stdin)["runtimes"] if r.get("isAvailable") and r.get("platform", r["name"]).startswith("iOS")]
+          rt = rts[-1]
+          types = rt.get("supportedDeviceTypes", [])
+          phones = [d for d in types if re.fullmatch(r"iPhone \d+( Pro)?", d["name"])] or [d for d in types if d["name"].startswith("iPhone")]
+          print(phones[-1]["identifier"], rt["identifier"])')
+          echo "device: $DT  runtime: $RT"
+          UDID=$(xcrun simctl create kupa "$DT" "$RT")
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          LOG="$GITHUB_WORKSPACE/out/build-simulator.log"
+          if ! xcodebuild -project App.xcodeproj -scheme App -configuration Debug \
+              -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$RUNNER_TEMP/sim" \
+              CODE_SIGNING_ALLOWED=NO build > "$LOG" 2>&1; then
+            grep -E "error:" "$LOG" | sort -u | head -20 | while IFS= read -r l; do echo "::error::${l:0:900}"; done
+            tail -60 "$LOG"
+            exit 1
+          fi
+          OUT="$GITHUB_WORKSPACE/out"
+          xcrun simctl install "$UDID" "$RUNNER_TEMP/sim/Build/Products/Debug-iphonesimulator/App.app"
+          xcrun simctl launch --console-pty --terminate-running-process "$UDID" il.kupaktana.app > "$OUT/app-console.log" 2>&1 &
+          sleep 25
+          xcrun simctl io "$UDID" screenshot "$OUT/1-start.png"
+          # a payment link like the one the Apple Pay automation opens (merchant: קפה)
+          xcrun simctl openurl "$UDID" "kupaktana://add#amount=12.90&merchant=%D7%A7%D7%A4%D7%94"
+          sleep 3
+          xcrun simctl io "$UDID" screenshot "$OUT/2-payment-link.png"
+          xcrun simctl ui "$UDID" appearance dark
+          sleep 3
+          xcrun simctl io "$UDID" screenshot "$OUT/3-dark.png"
+          sleep 2
+          grep -a -E "kupa-native|ERROR|Error|error|⚡️" "$OUT/app-console.log" | head -80 || true
+          grep -a -q '"Kupa"' "$OUT/app-console.log"
+          grep -a -q '"LocalNotifications"' "$OUT/app-console.log"
+          grep -a -q '"App"' "$OUT/app-console.log"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kupa-ios
+          path: out/
+          retention-days: 14

@@ -1,0 +1,3 @@
+node_modules/
+# filled by build.mjs from the site's files
+www/

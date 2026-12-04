@@ -113,7 +113,7 @@ const BIO=IOS?"זיהוי פנים":"טביעת אצבע";
 const BIO_ICON=IOS?'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M9 9v1M15 9v1M12 9v4h-1M9 16c1.7 1.3 4.3 1.3 6 0"/></svg>'
   :'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7.5 4.6A8.5 8.5 0 0 1 20.5 12v1M3.5 12a8.5 8.5 0 0 1 1.4-4.7M7 12a5 5 0 0 1 10 0v1.5c0 2.3-.6 4.5-1.6 6.3M12 11.5v2c0 3-1 5.7-2.6 7.6M4 16c.6-1.2 1-2.6 1-4M8.2 20.3C9.5 18.4 10 16 10 13.5"/></svg>';
 const ICON_PHONE='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3"/></svg>';
-const installed=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+const installed=()=>NATIVE||matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
 let installEvt=null; // Chrome and Edge: their own install window, saved for the button
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEvt=e;if(typeof render==="function")render()});
 window.addEventListener("appinstalled",()=>{installEvt=null;if(typeof render==="function")render();toast("קופה קטנה נוספה למסך הבית")});
@@ -437,6 +437,7 @@ function exportCalendar(items){
   const live=(items||S.items||[]).filter(i=>!i.archived&&wStatus(i).end&&wStatus(i).left>=0);
   if(!live.length){toast("אין מוצרים עם אחריות בתוקף");return}
   const ics=icsFor(live);
+  if(NATIVE){Native.calendar(live);return}
   if(/iPhone|iPad|iPod/.test(navigator.userAgent)){location.href="data:text/calendar;charset=utf-8,"+encodeURIComponent(ics);return}
   download(live.length===1?`warranty-${live[0].id}.ics`:"kupa-warranties.ics",ics,"text/calendar;charset=utf-8");
   toast(live.length===1?"פותחים את הקובץ, והתזכורת נכנסת ליומן":`${live.length} תזכורות מוכנות ליומן`);
@@ -643,7 +644,7 @@ const Lock={
     const tryPin=async()=>{if(await this.hash(pin,c.salt)===c.hash){this.hide()}else{pin="";dots();$("lockMsg").textContent="הקוד לא נכון. נסו שוב";el.querySelector("#pinDots").classList.add("shake");setTimeout(()=>el.querySelector("#pinDots")&&el.querySelector("#pinDots").classList.remove("shake"),400);vibrate(60)}};
     el.querySelectorAll("[data-lk]").forEach(b=>b.onclick=()=>{const k=b.dataset.lk;if(k==="⌫")pin=pin.slice(0,-1);else if(pin.length<4)pin+=k;dots();if(pin.length===4)tryPin()});
     if($("lockBio"))$("lockBio").onclick=()=>this.bio(true);
-    $("lockForgot").onclick=()=>{$("lockMsg").textContent="אי אפשר לשחזר את הקוד. אפשר למחוק את נתוני האתר בהגדרות הדפדפן ולשחזר מקובץ גיבוי."};
+    $("lockForgot").onclick=()=>{$("lockMsg").textContent=NATIVE?"אי אפשר לשחזר את הקוד. אפשר למחוק את האפליקציה, להתקין אותה מחדש ולשחזר מקובץ גיבוי.":"אי אפשר לשחזר את הקוד. אפשר למחוק את נתוני האתר בהגדרות הדפדפן ולשחזר מקובץ גיבוי."};
     // some phones allow Face ID only after a tap; if this early try is refused, the button is there
     if(c.bio)setTimeout(()=>this.bio(),300);
   },

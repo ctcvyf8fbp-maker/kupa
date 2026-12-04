@@ -332,6 +332,24 @@ function openAutoHow(os){
      <button class="btn" data-copy="howSms">העתקת הכתובת</button>
      <div>זה עובד רק בספארי. האפליקציה שבמסך הבית שומרת בנפרד, ולא תראה את מה שנרשם כך.</div></details>
     <div class="howtip">כשקופה קטנה תצא לאפ סטור, החיובים ייכנסו אליה ישר, בלי קובץ.</div>`;
+  // inside the iPhone app a link opens the app itself, so each payment is recorded the moment it happens
+  const app="kupaktana://add#amount=[סכום]&merchant=[סוחר]",appSms="kupaktana://sms#sms=";
+  const iosApp=`<h4 class="howh">כל תשלום באפל פיי</h4>
+    <div>מגדירים פעם אחת, ומאז כל תשלום בהצמדה של הטלפון או השעון נרשם לבד, ברגע התשלום. קניות באינטרנט ותשלום בכרטיס עצמו לא נקלטים כך.</div>
+    <ol><li>פותחים את אפליקציית <b>קיצורים</b>, ובמסך הראשי שלה נכנסים ל<b>פעולות אוטומטיות</b> ולוחצים <b>+</b>. ה־+ של „כל הקיצורים” פותח קיצור רגיל, וזה לא מה שצריך כאן.</li>
+    <li>נפתחת רשימה של מתי להפעיל. בוחרים בה <b>ארנק</b>. בחלון „כאשר מתבצעת קריאה של כל כרטיס” משאירים <b>כל כרטיס</b> ומוודאים ש<b>פעולה אוטומטית</b> דלוק. אם בחיפוש מופיעים רק „בקשת תשלום” ו„שליחת תשלום”, זה חלון הפעולות ולא הרשימה הזו.</li>
+    <li>בשורת <b>החיפוש</b> שלמטה כותבים <b>כתובות URL</b>, בוחרים <b>פתיחת כתובות URL</b>, ומדביקים בה את הכתובת הזו:</li></ol>
+    <div class="code" id="howApp">${esc(app)}</div>
+    <button class="btn" data-copy="howApp">העתקת הכתובת</button>
+    <ol start="4"><li>מחליפים את <b>[סכום]</b> ואת <b>[סוחר]</b> בפרטי העסקה: מוחקים כל אחד, בוחרים בפס שמעל המקלדת את המשתנה של העסקה, נוגעים בו ובוחרים „סכום” או „בית עסק” (בגרסאות קודמות „סוחר”).</li></ol>
+    <div class="howtip">בפעם הראשונה כדאי לבדוק: משלמים משהו קטן, וקופה קטנה נפתחת עם התשלום כבר רשום.</div>
+    <h4 class="howh">הודעות SMS מחברת האשראי</h4>
+    <div>אם חברת האשראי שולחת SMS על כל חיוב, גם הוא יכול להירשם לבד:</div>
+    <ol><li>ב<b>פעולות אוטומטיות</b> לוחצים <b>+</b> ובוחרים <b>הודעה</b>. בשדה של תוכן ההודעה כותבים <b>בסך</b>, ובוחרים להפעיל מיד.</li>
+    <li>מוסיפים <b>קידוד URL</b> (מחפשים <b>קידוד</b>) של <b>ההודעה</b>, ואחריו <b>פתיחת כתובות URL</b> עם הכתובת הזו ואחריה התוצאה של הקידוד:</li></ol>
+    <div class="code" id="howAppSms">${esc(appSms)}</div>
+    <button class="btn" data-copy="howAppSms">העתקת הכתובת</button>
+    <div>התראות מהאפליקציה של חברת האשראי (שאינן SMS) האייפון לא מעביר לשום אפליקציה אחרת.</div>`;
   const and=`<h4 class="howh">שיתוף מהיר</h4>
     <ol><li>מתקינים את קופה קטנה מכרום: בתפריט בוחרים <b>התקנת אפליקציה</b> או <b>הוספה למסך הבית</b>.</li>
     <li>בהודעה מחברת האשראי: לחיצה ארוכה, <b>שיתוף</b>, ובוחרים <b>קופה קטנה</b>. החיוב נרשם מיד.</li></ol>
@@ -344,7 +362,7 @@ function openAutoHow(os){
     <div class="howtip">כשהאפליקציה תצא לגוגל פליי, היא תקרא את התראות החיוב בעצמה, בלי אפליקציה נוספת.</div>`;
   openSheet(`<div class="sheet-h"><h3 id="sheetTitle">רישום חיובים אוטומטי</h3>${xBtn}</div>
    <div class="seg" role="group" aria-label="סוג הטלפון"><button data-os="iphone" aria-pressed="${os==="iphone"}">אייפון</button><button data-os="android" aria-pressed="${os==="android"}">אנדרואיד</button></div>
-   <div class="howto howsteps">${os==="iphone"?ios:and}</div>`);
+   <div class="howto howsteps">${os==="iphone"?(NATIVE?iosApp:ios):and}</div>`);
   $("sheet").querySelectorAll("[data-os]").forEach(b=>b.onclick=()=>openAutoHow(b.dataset.os));
   $("sheet").querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>copyText($(b.dataset.copy).textContent));
 }

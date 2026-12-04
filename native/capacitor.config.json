@@ -1,0 +1,11 @@
+{
+  "appId": "il.kupaktana.app",
+  "appName": "קופה קטנה",
+  "webDir": "www",
+  "backgroundColor": "#f3f4f8",
+  "ios": {
+    "allowsLinkPreview": false,
+    "contentInset": "never",
+    "preferredContentMode": "mobile"
+  }
+}

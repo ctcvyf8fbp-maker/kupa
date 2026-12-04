@@ -1,6 +1,6 @@
 "use strict";
 /* ================= constants ================= */
-const APP_VERSION="9 · 4.12.2026";
+const APP_VERSION="10 · 4.12.2026";
 const DEMO=(()=>{try{if(new URLSearchParams(location.search).has("demo"))sessionStorage.setItem("kupa-demo","1");return sessionStorage.getItem("kupa-demo")==="1"}catch{return false}})();
 const KEY=DEMO?"kupa-demo-v1":"kupa-v2", OLDKEY="kupa-v1";
 const COLORS=["#3f9b6b","#e0703c","#3d7fd1","#8a5cd0","#d4487a","#c99a1c","#1f9d9d","#7a8299","#e05a5a","#5aa6e0","#b5651d","#6b9b2a"];
@@ -114,7 +114,8 @@ let tab="home", view=new Date(), filterCat="all", filterCard="all", query="";
 view.setDate(1);
 
 function applyTheme(){const r=document.documentElement;if(S.theme==="auto")r.removeAttribute("data-theme");else r.setAttribute("data-theme",S.theme);
-  document.querySelectorAll('meta[name="theme-color"]').forEach(m=>{const dark=S.theme==="auto"?/dark/.test(m.media):S.theme==="dark";m.content=dark?"#0c1020":"#f3f4f8"})}
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m=>{const dark=S.theme==="auto"?/dark/.test(m.media):S.theme==="dark";m.content=dark?"#0c1020":"#f3f4f8"});
+  if(NATIVE)Native.bar()}
 
 function monthItems(d=view){const k=mkey(d);return S.expenses.filter(e=>e.date.startsWith(k))}
 const sum=a=>a.reduce((s,e)=>s+e.amount,0);
@@ -621,6 +622,8 @@ function toast(t,btn,fn){
 
 /* ================= export ================= */
 function download(name,data,type){
+  // inside the iPhone app there's no download bar: the share sheet saves to Files, WhatsApp or mail
+  if(NATIVE){Native.file(new Blob([data],{type}),name,"share");return}
   try{const blob=new Blob([data],{type});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast("הקובץ נשמר")}catch{toast("השמירה לא הצליחה")}
 }
 function exportCSV(){
@@ -911,7 +914,7 @@ async function openReceipt(rid,type,title){
 /* ================= boot ================= */
 window.addEventListener("hashchange",intake);
 if(DEMO)ensureDemo();
-applyTheme();if(DEMO||!Sync.saved())runRecurring();demoBanner();render();intake();if(!DEMO)Sync.start();Lock.init();maybeOnboard();Push.init();
+applyTheme();if(DEMO||!Sync.saved())runRecurring();demoBanner();render();intake();if(!DEMO)Sync.start();Native.init();Lock.init();maybeOnboard();Push.init();
 if("serviceWorker" in navigator&&location.protocol==="https:"){
   // When a new version is published: pick it up right away instead of on the next visit.
   const hadSW=!!navigator.serviceWorker.controller;let reloading=false;
