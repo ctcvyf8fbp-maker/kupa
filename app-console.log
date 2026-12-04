@@ -1,0 +1,18 @@
+2026-12-04 12:32:06.669 App[22956:67039] DiskCookieStorage changing policy from 2 to 0, cookie file: file:///Users/runner/Library/Developer/CoreSimulator/Devices/2FEFB659-30FB-4CD2-88C2-C0B775A8E39F/data/Containers/Data/Application/55279CDA-437F-49FE-BCB2-845093352F5F/Library/Cookies/il.kupaktana.app.binarycookies
+⚡️  Loading app at capacitor://localhost...
+⚡️  To Native ->  Kupa statusBar 9819499
+⚡️  TO JS undefined
+⚡️  To Native ->  Kupa addListener 9819500
+⚡️  To Native ->  App addListener 9819501
+⚡️  To Native ->  App getLaunchUrl 9819502
+⚡️  To Native ->  App addListener 9819503
+⚡️  To Native ->  Kupa payments 9819504
+⚡️  TO JS undefined
+⚡️  TO JS {"payments":[]}
+⚡️  [log] - kupa-native {"secure":true,"subtle":true,"idb":true,"share":true,"speech":true,"plugins":["App","CapacitorCookies","CapacitorHttp","Console","Kupa","LocalNotifications","SystemBars","WebView"]}
+⚡️  To Native ->  LocalNotifications addListener 9819505
+⚡️  To Native ->  LocalNotifications checkPermissions 9819506
+⚡️  TO JS {"display":"prompt"}
+⚡️  WebView loaded
+⚡️  TO JS {"isActive":false}
+il.kupaktana.app: 22956
