@@ -1,4 +1,4 @@
-const CACHE = "kupa-v11";
+const CACHE = "kupa-v12";
 const SHELL = ["./", "index.html", "app.js", "firebase-config.js", "warranty.js", "extras.js", "charges.js", "scan.js", "report.js", "push.js", "native.js", "fonts.css",
   "vendor/fonts/rubik-hebrew.woff2", "vendor/fonts/rubik-latin.woff2", "vendor/fonts/heebo-hebrew.woff2", "vendor/fonts/heebo-latin.woff2",
   "legal.html", "logo.svg", "manifest.webmanifest", "icon-180.png", "icon-192.png"];

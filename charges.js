@@ -332,17 +332,18 @@ function openAutoHow(os){
      <button class="btn" data-copy="howSms">העתקת הכתובת</button>
      <div>זה עובד רק בספארי. האפליקציה שבמסך הבית שומרת בנפרד, ולא תראה את מה שנרשם כך.</div></details>
     <div class="howtip">כשקופה קטנה תצא לאפ סטור, החיובים ייכנסו אליה ישר, בלי קובץ.</div>`;
-  // inside the iPhone app a link opens the app itself, so each payment is recorded the moment it happens
-  const app="kupaktana://add#amount=[סכום]&merchant=[סוחר]",appSms="kupaktana://sms#sms=";
+  // inside the iPhone app, the app's own Shortcuts action "רישום תשלום" (native/ios/App/App/Payments.swift)
+  // records each payment in the background, the moment it happens. Text messages still go by a
+  // kupaktana:// link, which opens the app.
+  const appSms="kupaktana://sms#sms=";
   const iosApp=`<h4 class="howh">כל תשלום באפל פיי</h4>
-    <div>מגדירים פעם אחת, ומאז כל תשלום בהצמדה של הטלפון או השעון נרשם לבד, ברגע התשלום. קניות באינטרנט ותשלום בכרטיס עצמו לא נקלטים כך.</div>
-    <ol><li>פותחים את אפליקציית <b>קיצורים</b>, ובמסך הראשי שלה נכנסים ל<b>פעולות אוטומטיות</b> ולוחצים <b>+</b>. ה־+ של „כל הקיצורים” פותח קיצור רגיל, וזה לא מה שצריך כאן.</li>
+    <div>מגדירים פעם אחת, ומאז כל תשלום בהצמדה של הטלפון או השעון נרשם לבד, ברקע, בלי שהאפליקציה נפתחת. קניות באינטרנט ותשלום בכרטיס עצמו לא נקלטים כך.</div>
+    <ol><li>פותחים את אפליקציית <b>קיצורים</b> (הכפתור שמתחת לשלבים פותח אותה), ובמסך הראשי שלה נכנסים ל<b>פעולות אוטומטיות</b> ולוחצים <b>+</b>. ה־+ של „כל הקיצורים” פותח קיצור רגיל, וזה לא מה שצריך כאן.</li>
     <li>נפתחת רשימה של מתי להפעיל. בוחרים בה <b>ארנק</b>. בחלון „כאשר מתבצעת קריאה של כל כרטיס” משאירים <b>כל כרטיס</b> ומוודאים ש<b>פעולה אוטומטית</b> דלוק. אם בחיפוש מופיעים רק „בקשת תשלום” ו„שליחת תשלום”, זה חלון הפעולות ולא הרשימה הזו.</li>
-    <li>בשורת <b>החיפוש</b> שלמטה כותבים <b>כתובות URL</b>, בוחרים <b>פתיחת כתובות URL</b>, ומדביקים בה את הכתובת הזו:</li></ol>
-    <div class="code" id="howApp">${esc(app)}</div>
-    <button class="btn" data-copy="howApp">העתקת הכתובת</button>
-    <ol start="4"><li>מחליפים את <b>[סכום]</b> ואת <b>[סוחר]</b> בפרטי העסקה: מוחקים כל אחד, בוחרים בפס שמעל המקלדת את המשתנה של העסקה, נוגעים בו ובוחרים „סכום” או „בית עסק” (בגרסאות קודמות „סוחר”).</li></ol>
-    <div class="howtip">בפעם הראשונה כדאי לבדוק: משלמים משהו קטן, וקופה קטנה נפתחת עם התשלום כבר רשום.</div>
+    <li>בשורת <b>החיפוש</b> שלמטה כותבים <b>קופה קטנה</b> ובוחרים <b>רישום תשלום</b>. אם הפעולה לא מופיעה, פותחים פעם אחת את קופה קטנה ומנסים שוב.</li>
+    <li>נוגעים ב<b>סכום</b>, בוחרים בפס שמעל המקלדת את המשתנה של העסקה, נוגעים בו ובוחרים „סכום”. אותו דבר ב<b>בית עסק</b>, ושם בוחרים „בית עסק” (בגרסאות קודמות „סוחר”).</li></ol>
+    <div class="btn-row"><button class="btn primary" data-open="shortcuts://">פתיחת קיצורים</button></div>
+    <div class="howtip">בפעם הראשונה כדאי לבדוק: משלמים משהו קטן, ומופיעה התראה „נרשמו … ₪” (אם ההתראות של קופה קטנה מופעלות). התשלום נכנס לרשימה כשפותחים את האפליקציה.</div>
     <h4 class="howh">הודעות SMS מחברת האשראי</h4>
     <div>אם חברת האשראי שולחת SMS על כל חיוב, גם הוא יכול להירשם לבד:</div>
     <ol><li>ב<b>פעולות אוטומטיות</b> לוחצים <b>+</b> ובוחרים <b>הודעה</b>. בשדה של תוכן ההודעה כותבים <b>בסך</b>, ובוחרים להפעיל מיד.</li>
@@ -365,6 +366,7 @@ function openAutoHow(os){
    <div class="howto howsteps">${os==="iphone"?(NATIVE?iosApp:ios):and}</div>`);
   $("sheet").querySelectorAll("[data-os]").forEach(b=>b.onclick=()=>openAutoHow(b.dataset.os));
   $("sheet").querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>copyText($(b.dataset.copy).textContent));
+  $("sheet").querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>openUrl(b.dataset.open));
 }
 function copyText(t){
   const ok=()=>toast("הועתק");

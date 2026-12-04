@@ -30,12 +30,42 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 class KupaViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(KupaPlugin())
+        #if DEBUG
+        simulatePayments()
+        #endif
     }
+
+    #if DEBUG
+    /// For the Simulator test in .github/workflows/ios.yml, which can't run a Shortcuts automation:
+    ///   -kupaTestPayment "amount|business|card"        a payment already waiting when the page opens
+    ///   -kupaTestPaymentLater "amount|business|card"   "רישום תשלום" itself, 15 seconds later, with the page open
+    private func simulatePayments() {
+        let args = ProcessInfo.processInfo.arguments
+        func value(_ name: String) -> [String]? {
+            guard let i = args.firstIndex(of: name), i + 1 < args.count else { return nil }
+            return args[i + 1].components(separatedBy: "|") + ["", ""]
+        }
+        if let p = value("-kupaTestPayment") {
+            PaymentQueue.add(amount: p[0], merchant: p[1], card: p[2])
+        }
+        if let p = value("-kupaTestPaymentLater") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 15) {
+                var intent = RecordPaymentIntent()
+                intent.amount = p[0]
+                intent.merchant = p[1]
+                intent.card = p[2]
+                let ready = intent
+                Task { _ = try? await ready.perform() }
+            }
+        }
+    }
+    #endif
 }
 
 /// The few things the web page (native.js) asks the phone to do, because a web view can't do them alone:
 /// Face ID, the share sheet for saving a file, a preview of a receipt or report, warranty reminders in
-/// the calendar, and the status bar color. Nothing here sends anything off the phone.
+/// the calendar, the status bar color, and the payments the Shortcuts action "רישום תשלום" recorded
+/// (Payments.swift). Nothing here sends anything off the phone.
 @objc(KupaPlugin)
 public class KupaPlugin: CAPPlugin, CAPBridgedPlugin, QLPreviewControllerDataSource {
     public let identifier = "KupaPlugin"
@@ -46,9 +76,32 @@ public class KupaPlugin: CAPPlugin, CAPBridgedPlugin, QLPreviewControllerDataSou
         CAPPluginMethod(name: "shareFile", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "previewFile", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "addEvents", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "statusBar", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "statusBar", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "payments", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "paymentsDone", returnType: CAPPluginReturnPromise)
     ]
     private var previewURL: URL?
+
+    override public func load() {
+        NotificationCenter.default.addObserver(self, selector: #selector(paymentAdded), name: PaymentQueue.added, object: nil)
+    }
+
+    // a payment came in while the page is open: it takes it (Native.payments)
+    @objc private func paymentAdded() {
+        DispatchQueue.main.async {
+            self.notifyListeners("payment", data: [:])
+        }
+    }
+
+    // the payments waiting from "רישום תשלום"; they stay until the page says it saved them
+    @objc func payments(_ call: CAPPluginCall) {
+        call.resolve(["payments": PaymentQueue.all()])
+    }
+
+    @objc func paymentsDone(_ call: CAPPluginCall) {
+        PaymentQueue.remove(Set(call.getArray("ids", String.self) ?? []))
+        call.resolve()
+    }
 
     // Face ID (or Touch ID): whether the phone has it set up, and asking for it
     @objc func bioAvailable(_ call: CAPPluginCall) {

@@ -1,6 +1,7 @@
 # Builds the iPhone app (native/) on GitHub's Mac machines:
 #  - kupa.ipa, unsigned. SideStore, iloader or Sideloadly sign it with a free Apple ID on the way to the phone.
-#  - a short run in the iPhone Simulator: screenshots, the app's log, and a test of a kupaktana:// link.
+#  - a short run in the iPhone Simulator: screenshots, the app's log, a kupaktana:// link, and payments
+#    from the Shortcuts action "רישום תשלום" (simulated, since the Simulator can't run an automation).
 # Everything also goes to the tag "ios-build" (Code, Tags, ios-build), so the newest kupa.ipa can be
 # downloaded from the repository itself.
 # Runs when native/ or this file changes, or by hand (Actions, "iPhone app", Run workflow).
@@ -59,6 +60,18 @@ jobs:
           test -f "$APP/public/native.js"
           mkdir -p "$RUNNER_TEMP/ipa/Payload"
           cp -R "$APP" "$RUNNER_TEMP/ipa/Payload/"
+          # the Shortcuts action "רישום תשלום" (Payments.swift): Xcode lists it in Metadata.appintents
+          if ! grep -a -q "RecordPaymentIntent" "$APP"/Metadata.appintents/* 2>/dev/null; then
+            echo "::error::The Shortcuts action (RecordPaymentIntent) is not in the app"
+            find "$APP" -maxdepth 2 -not -path "*/public/*" | head -60
+            exit 1
+          fi
+          python3 - "$APP/Metadata.appintents/extract.actionsdata" <<'PY' || true
+          import json, sys
+          for name, action in json.load(open(sys.argv[1])).get("actions", {}).items():
+              print("Shortcuts action:", name, json.dumps(action.get("title"), ensure_ascii=False)[:160],
+                    [p.get("name") for p in action.get("parameters", [])])
+          PY
           (cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/out/kupa.ipa" Payload)
           ls -la "$GITHUB_WORKSPACE/out"
           /usr/libexec/PlistBuddy -c "Print" "$APP/Info.plist" | head -80
@@ -107,6 +120,16 @@ jobs:
           grep -a -q '"Kupa"' "$OUT/app-console.log"
           grep -a -q '"LocalNotifications"' "$OUT/app-console.log"
           grep -a -q '"App"' "$OUT/app-console.log"
+          # "רישום תשלום": a payment already waiting when the app opens, and one that the action records
+          # 15 seconds later while the app is open (simulatePayments in SceneDelegate.swift, Debug only)
+          xcrun simctl ui "$UDID" appearance light
+          xcrun simctl launch --console-pty --terminate-running-process "$UDID" il.kupaktana.app \
+            -kupaTestPayment "12.90 ₪|קפה ג'ו|Max 1234" -kupaTestPaymentLater "₪1,234.50|רמי לוי|" \
+            > "$OUT/app-console-payments.log" 2>&1 &
+          sleep 35
+          xcrun simctl io "$UDID" screenshot "$OUT/5-payments.png"
+          grep -a -E "kupa-payments|ERROR|Error|error" "$OUT/app-console-payments.log" | head -20 || true
+          test "$(grep -a -c 'kupa-payments {"taken":1,"added":1}' "$OUT/app-console-payments.log")" -ge 2
 
       - name: Results to the ios-build tag
         if: always()

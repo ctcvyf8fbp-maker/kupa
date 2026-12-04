@@ -2,8 +2,9 @@
    Inside the app the page is served from the app itself (capacitor://localhost), so a few things a browser
    does for a website aren't there: no download bar, no new tabs, no Safari behind the page, and no web push
    (push.js uses the phone's own scheduled reminders instead). This file hands those few things to the phone:
-   KupaPlugin (native/ios/App/App/SceneDelegate.swift) for Face ID, files, the calendar and the status bar,
-   and Capacitor's App plugin for kupaktana:// links. On the website NATIVE is false and nothing here runs. */
+   KupaPlugin (native/ios/App/App/SceneDelegate.swift) for Face ID, files, the calendar, the status bar and
+   the payments recorded by the Shortcuts action "רישום תשלום" (Payments.swift), and Capacitor's App plugin
+   for kupaktana:// links. On the website NATIVE is false and nothing here runs. */
 const NATIVE=(()=>{try{const C=window.Capacitor;return !!(C&&C.isNativePlatform&&C.isNativePlatform())}catch{return false}})();
 
 const Native={
@@ -71,9 +72,34 @@ const Native={
     toast(!n?"לא הצלחנו להוסיף ליומן":n===1?"התזכורת נוספה ליומן":`${n} תזכורות נוספו ליומן`);
   },
 
+  // payments that the Shortcuts action "רישום תשלום" recorded while the app was closed (Apple Pay
+  // automation, see native/ios/App/App/Payments.swift). Each is added with the time it was paid, and only
+  // then removed from the phone's list. In the demo they wait for the real data.
+  async payments(){
+    const K=this.plug("Kupa");if(!K||DEMO||this.paying)return;this.paying=true;
+    try{
+      const list=((await K.payments())||{}).payments||[];if(!list.length)return;
+      const added=[];let ask=null;
+      for(const p of list){
+        const amount=parseAmount(p.amount);
+        if(!amount){ask=ask||p;continue}
+        const e=addPayment({amount,merchant:p.merchant,card:p.card,when:Number(p.ts)||Date.now(),wid:String(p.id||"")});
+        if(e)added.push(e);
+      }
+      if(added.length){save();render()}
+      await K.paymentsDone({ids:list.map(p=>p.id)});
+      if(added.length===1)paidToast(added[0]);
+      else if(added.length)toast(`נרשמו ${added.length} תשלומים חדשים`);
+      if(ask)addFor(String(ask.merchant||"").trim().slice(0,60));
+      console.log("kupa-payments "+JSON.stringify({taken:list.length,added:added.length}));
+    }catch(e){console.log("kupa-payments failed "+(e&&e.message||e))}
+    finally{this.paying=false}
+  },
+
   init(){
     if(!NATIVE)return;
     const K=this.plug("Kupa"),A=this.plug("App");
+    if(K){try{K.addListener("payment",()=>this.payments())}catch{}}
     // Face ID through the phone (a web page inside an app can't use the browser's passkeys)
     if(K&&typeof Lock!=="undefined"){
       Lock.bioAvailable=async()=>{try{return !!(await K.bioAvailable()).available}catch{return false}};
@@ -86,7 +112,10 @@ const Native={
     if(A){
       A.addListener("appUrlOpen",e=>this.link(e&&e.url));
       A.getLaunchUrl().then(r=>{if(r&&r.url)this.link(r.url)}).catch(()=>{});
+      // back to the app (from the home screen, or a tap on the "נרשמו" notification): new payments
+      A.addListener("appStateChange",s=>{if(s&&s.isActive)this.payments()});
     }
+    this.payments();
     const P=window.Capacitor.Plugins||{};
     console.log("kupa-native "+JSON.stringify({secure:window.isSecureContext,subtle:!!(window.crypto&&crypto.subtle),idb:!!window.indexedDB,
       share:!!navigator.share,speech:!!(window.SpeechRecognition||window.webkitSpeechRecognition),plugins:Object.keys(P).sort()}));

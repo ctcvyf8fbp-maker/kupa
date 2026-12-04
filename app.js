@@ -1,6 +1,6 @@
 "use strict";
 /* ================= constants ================= */
-const APP_VERSION="10 · 4.12.2026";
+const APP_VERSION="11 · 4.12.2026";
 const DEMO=(()=>{try{if(new URLSearchParams(location.search).has("demo"))sessionStorage.setItem("kupa-demo","1");return sessionStorage.getItem("kupa-demo")==="1"}catch{return false}})();
 const KEY=DEMO?"kupa-demo-v1":"kupa-v2", OLDKEY="kupa-v1";
 const COLORS=["#3f9b6b","#e0703c","#3d7fd1","#8a5cd0","#d4487a","#c99a1c","#1f9d9d","#7a8299","#e05a5a","#5aa6e0","#b5651d","#6b9b2a"];
@@ -659,22 +659,42 @@ function intake(){
   // a charge message from the card company, sent by an automation or by "share" (see charges.js)
   if(p.has("sms")){const text=(p.get("sms")||"").slice(0,6000),from=(p.get("from")||p.get("title")||"").slice(0,80);history.replaceState(null,"",location.pathname);intakeSms(text,from);return}
   if(!p.has("amount")&&!p.has("add"))return;
-  const raw=(p.get("amount")||"").replace(/,/g,"").replace(/[^\d.]/g,"");
-  const amount=Math.round((parseFloat(raw)||0)*100)/100;
+  const amount=parseAmount(p.get("amount"));
   const merchant=(p.get("merchant")||"").trim().slice(0,60);
   history.replaceState(null,"",location.pathname);
-  if(!amount){openAdd({method:"credit"});if(merchant){F.merchant=merchant;$("fMer").value=merchant;$("fMer").oninput()}return}
+  if(!amount){addFor(merchant);return}
+  const e=addPayment({amount,merchant,card:p.get("card")});
+  if(!e){toast("ההוצאה הזו כבר נרשמה");return}
+  save();render();paidToast(e);
+}
+
+// an amount the way Apple Pay or a link writes it: "12.90", "₪12.90", "12.90 ₪", "1,234.50",
+// and "12,90" where the comma is the decimal point
+function parseAmount(s){
+  s=String(s||"").replace(/[^\d.,]/g,"");
+  s=/,\d{1,2}$/.test(s)&&!/\.\d+$/.test(s)?s.replace(/\./g,"").replace(",","."):s.replace(/,/g,"");
+  return Math.round((parseFloat(s)||0)*100)/100;
+}
+
+// a card payment that arrived by itself: a link from an automation, or the Shortcuts action
+// "רישום תשלום" (native.js). when: the time it was paid. wid: its id in the app's list of payments.
+// Returns the new expense, or null if it's already recorded.
+function addPayment({amount,merchant="",card="",when=Date.now(),wid=""}){
+  merchant=String(merchant||"").trim().slice(0,60);
+  if(wid&&S.expenses.some(e=>e.wid===wid))return null;
   // the same purchase may also arrive as a text message from the card company, with the business spelled differently
-  const dup=S.expenses.find(e=>Math.abs(e.amount-amount)<.02&&(norm(e.merchant)===norm(merchant)&&Date.now()-e.ts<180000||e.src==="sms"&&Math.abs(Date.now()-e.ts)<30*60e3));
-  if(dup){toast("ההוצאה הזו כבר נרשמה");return}
+  if(S.expenses.some(e=>Math.abs(e.amount-amount)<.02&&(norm(e.merchant)===norm(merchant)&&Math.abs(when-e.ts)<180000||e.src==="sms"&&Math.abs(when-e.ts)<30*60e3)))return null;
   const cat=autoCat(merchant)||"other";
   // which card paid (optional): its name in the Wallet, or its last 4 digits
-  const cardTxt=(p.get("card")||"").trim().slice(0,40);let card;
-  if(cardTxt){const l4=(cardTxt.match(/(\d{4})(?!.*\d{4})/)||[])[1]||"";const c=cardFor(l4,issuerOf(cardTxt),true,l4?"":cardTxt);card=c?c.id:undefined}
-  const e={id:uid(),amount,cat,merchant,note:"",date:today(),method:"credit",card,src:"wallet",ts:Date.now()};
-  S.expenses.push(e);save();render();
-  toast(`נרשמו ${fmt2(amount)} ₪ · ${catOf(cat).icon} ${catOf(cat).name}`,"שינוי",()=>openAdd({edit:e.id}));
+  const cardTxt=String(card||"").trim().slice(0,40);let cid;
+  if(cardTxt){const l4=(cardTxt.match(/(\d{4})(?!.*\d{4})/)||[])[1]||"";const c=cardFor(l4,issuerOf(cardTxt),true,l4?"":cardTxt);cid=c?c.id:undefined}
+  const e={id:uid(),amount,cat,merchant,note:"",date:iso(new Date(when)),method:"credit",card:cid,src:"wallet",ts:when};
+  if(wid)e.wid=wid;
+  S.expenses.push(e);return e;
 }
+const paidToast=e=>toast(`נרשמו ${fmt2(e.amount)} ₪ · ${catOf(e.cat).icon} ${catOf(e.cat).name}`,"שינוי",()=>openAdd({edit:e.id}));
+// a payment without an amount: the add screen, with the business already filled in
+function addFor(merchant){openAdd({method:"credit"});if(merchant){F.merchant=merchant;$("fMer").value=merchant;$("fMer").oninput()}}
 
 
 /* ================= shared household (Firebase) ================= */
