@@ -1,6 +1,8 @@
 # Builds the iPhone app (native/) on GitHub's Mac machines:
 #  - kupa.ipa, unsigned. SideStore, iloader or Sideloadly sign it with a free Apple ID on the way to the phone.
 #  - a short run in the iPhone Simulator: screenshots, the app's log, and a test of a kupaktana:// link.
+# Everything also goes to the tag "ios-build" (Code, Tags, ios-build), so the newest kupa.ipa can be
+# downloaded from the repository itself.
 # Runs when native/ or this file changes, or by hand (Actions, "iPhone app", Run workflow).
 name: iPhone app
 
@@ -10,7 +12,7 @@ on:
     paths: ["native/**", ".github/workflows/ios.yml"]
 
 permissions:
-  contents: read
+  contents: write # only for the ios-build tag
 
 concurrency:
   group: ios-${{ github.ref }}
@@ -69,8 +71,9 @@ jobs:
           rts = [r for r in json.load(sys.stdin)["runtimes"] if r.get("isAvailable") and r.get("platform", r["name"]).startswith("iOS")]
           rt = rts[-1]
           types = rt.get("supportedDeviceTypes", [])
-          phones = [d for d in types if re.fullmatch(r"iPhone \d+( Pro)?", d["name"])] or [d for d in types if d["name"].startswith("iPhone")]
-          print(phones[-1]["identifier"], rt["identifier"])')
+          plain = [d for d in types if re.fullmatch(r"iPhone \d+", d["name"])]
+          phone = max(plain, key=lambda d: int(d["name"].split()[1])) if plain else [d for d in types if d["name"].startswith("iPhone")][-1]
+          print(phone["identifier"], rt["identifier"])')
           echo "device: $DT  runtime: $RT"
           UDID=$(xcrun simctl create kupa "$DT" "$RT")
           xcrun simctl boot "$UDID"
@@ -92,6 +95,10 @@ jobs:
           xcrun simctl openurl "$UDID" "kupaktana://add#amount=12.90&merchant=%D7%A7%D7%A4%D7%94"
           sleep 3
           xcrun simctl io "$UDID" screenshot "$OUT/2-payment-link.png"
+          sleep 4
+          xcrun simctl openurl "$UDID" "kupaktana://add"
+          sleep 3
+          xcrun simctl io "$UDID" screenshot "$OUT/4-add.png"
           xcrun simctl ui "$UDID" appearance dark
           sleep 3
           xcrun simctl io "$UDID" screenshot "$OUT/3-dark.png"
@@ -100,6 +107,20 @@ jobs:
           grep -a -q '"Kupa"' "$OUT/app-console.log"
           grep -a -q '"LocalNotifications"' "$OUT/app-console.log"
           grep -a -q '"App"' "$OUT/app-console.log"
+
+      - name: Results to the ios-build tag
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out
+          printf 'commit %s\nrun %s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > build.txt
+          git init -q
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "iPhone app build of ${GITHUB_SHA::7}"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/tags/ios-build
 
       - uses: actions/upload-artifact@v4
         if: always()
