@@ -156,18 +156,29 @@ const TERMS_V="2026-12-03b";
 function maybeOnboard(){
   if(DEMO)return;
   let seen=false;try{seen=localStorage.getItem("kupa-onboarded")==="1"}catch{}
-  if(seen||S.expenses.length){legalNotice();return}
+  // one thing per launch: the terms notice first, the lock offer on a later launch
+  if(seen||S.expenses.length){if(!legalNotice())lockOffer();return}
   showOnboarding();
+}
+function lockOffer(){
+  let asked=false;try{asked=localStorage.getItem("kupa-lock-offer")==="1"}catch{}
+  if(DEMO||asked||Lock.cfg())return;
+  setTimeout(()=>{
+    // busy right now: ask on the next launch instead
+    if($("sheet").classList.contains("on")||$("lockScr"))return;
+    openLockSettings(true);
+  },1200);
 }
 function legalNotice(){
   let v="";try{v=localStorage.getItem("kupa-terms")||""}catch{}
-  if(v===TERMS_V)return;
+  if(v===TERMS_V)return false;
   setTimeout(()=>{
     // busy right now (a sheet, another message, or the lock screen): try again on the next launch
     if($("sheet").classList.contains("on")||$("toast").classList.contains("on")||$("lockScr"))return;
     try{localStorage.setItem("kupa-terms",TERMS_V)}catch{}
     toast(v?"מדיניות הפרטיות ותנאי השימוש עודכנו":"נוספו לאפליקציה תנאי שימוש ומדיניות פרטיות","לקריאה",()=>openUrl("legal.html"));
   },1500);
+  return true;
 }
 function showOnboarding(){
   const steps=[
@@ -648,6 +659,7 @@ const Lock={
 };
 // first: offered right after the first start, with a "later" button
 async function openLockSettings(first){
+  if(first)try{localStorage.setItem("kupa-lock-offer","1")}catch{}
   const c=first?null:Lock.cfg();const bioOk=await Lock.bioAvailable();
   openSheet(`<div class="sheet-h"><h3 id="sheetTitle">${first?"לנעול את קופה קטנה?":"נעילת האפליקציה"}</h3>${xBtn}</div>
    <p class="hint" style="margin:0">${first?`הנעילה מבקשת קוד בכל פתיחה ואחרי דקה ברקע, כדי שמי שמחזיק את הטלפון לא יראה את ההוצאות שלכם.${bioOk?` אפשר לפתוח גם ב${BIO}.`:""}`
@@ -662,13 +674,17 @@ async function openLockSettings(first){
     const id=bio&&await bio;if(id)cfg.bio=id;
     Lock.set(cfg);closeSheet();render();
     toast(bio&&!id?`הנעילה הופעלה עם קוד בלבד. אפשר להוסיף ${BIO} בהגדרות`:id?`הנעילה הופעלה. אפשר לפתוח גם ב${BIO}`:"הנעילה הופעלה")};
-  if($("lkLater"))$("lkLater").onclick=()=>{closeSheet();toast("אפשר להפעיל נעילה בכל זמן בהגדרות")};
+  if($("lkLater"))$("lkLater").onclick=()=>{closeSheet();toast("אפשר להפעיל בכל זמן בהגדרות, ב„נעילה בקוד”")};
   if($("lkOff"))$("lkOff").onclick=()=>{Lock.set(null);closeSheet();render();toast("הנעילה בוטלה")};
   if($("lkChange"))$("lkChange").onclick=()=>{Lock.set(null);openLockSettings()};
   if($("lkBio"))$("lkBio").onclick=async()=>{try{const id=await Lock.enrollBio();Lock.set({...c,bio:id});closeSheet();render();toast(`פתיחה ב${BIO} הופעלה`)}catch{toast(`לא הצלחנו להפעיל פתיחה ב${BIO}`)}};
 }
 
 /* ================= settings card ================= */
+function lockRow(){
+  if(DEMO)return "";const c=Lock.cfg();
+  return `<button class="set-item" data-xact="lock"><div class="si">${ICON.lock}</div><div><b>נעילה בקוד</b><small>${c?(c.bio?"פעילה, עם "+BIO:"פעילה"):`כבויה. אפשר לנעול בקוד של 4 ספרות, וגם ב${BIO}`}</small></div>${ICON.chev}</button>`;
+}
 function toolsCard(){
   const row=(act,ic,t,s)=>`<button class="set-item" data-xact="${act}"><div class="si">${ic}</div><div><b>${t}</b><small>${s}</small></div>${ICON.chev}</button>`;
   return `<section class="card"><div class="card-h"><h2>כלים</h2></div><div class="set-list">
@@ -677,7 +693,6 @@ function toolsCard(){
    ${row("calendar",ICON.cal,"תזכורות אחריות ביומן","מוסיף ליומן תזכורת חודש לפני שהאחריות נגמרת")}
    ${row("income","💰","הכנסות","משכורת והכנסות נוספות, כדי לראות כמה נשאר")}
    ${row("goalnew","🎯","יעד חיסכון חדש","חופשה, קרן חירום, מחשב חדש")}
-   ${DEMO?"":row("lock",ICON.lock,"נעילת האפליקציה",Lock.cfg()?(Lock.cfg().bio?"פעילה, עם "+BIO:"פעילה"):"כבויה")}
    ${row("onboard",ICON.play,DEMO?"סיור באפליקציה":"נתוני דוגמה וסיור",DEMO?"המסכים שמסבירים מה יש כאן":"פתיחת גרסת הדגמה עם נתונים, בלי לגעת בנתונים שלכם")}
   </div></section>`;
 }
