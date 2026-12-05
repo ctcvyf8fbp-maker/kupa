@@ -8,3 +8,4 @@ firestore.rules
 server
 .wrangler
 native
+docs
