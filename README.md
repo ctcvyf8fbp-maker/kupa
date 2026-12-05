@@ -13,12 +13,12 @@
 | מסמך | קישור |
 |---|---|
 | הצעה וסקופ | [docs/01-proposal.md](docs/01-proposal.md) |
-| דרישות: סיפורי משתמש, בדיקות קבלה, תרחיש שימוש | [docs/03-requirements.md](docs/03-requirements.md) |
-| באקלוג | [docs/backlog.md](docs/backlog.md) |
+| דרישות: 3 סיפורי משתמש (MVP), בדיקות קבלה, תרחיש שימוש | [docs/03-requirements.md](docs/03-requirements.md) |
+| באקלוג (משימות, עדיפויות וספרינטים) | [docs/backlog.md](docs/backlog.md) |
 | תכנון מערכת | [docs/04-design.md](docs/04-design.md) |
-| תרשים Use Case | [docs/diagrams/use-case.md](docs/diagrams/use-case.md) |
-| תרשים Class | [docs/diagrams/class.md](docs/diagrams/class.md) |
-| תרשים Sequence | [docs/diagrams/sequence.md](docs/diagrams/sequence.md) |
+| תרשים Use Case | [docs/diagrams/use-case.png](docs/diagrams/use-case.png) |
+| תרשים Class | [docs/diagrams/class.png](docs/diagrams/class.png) |
+| תרשים Sequence | [docs/diagrams/sequence.png](docs/diagrams/sequence.png) |
 | סקיצה של המסך הראשי | [docs/ui-sketch.png](docs/ui-sketch.png) |
 
 ## מבנה הקוד

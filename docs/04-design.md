@@ -65,7 +65,7 @@ flowchart TB
 
 **למה Adapter:** כך מוסיפים מקור חדש (למשל קובץ אקסל או התראות באנדרואיד) רק בכתיבת מתאם חדש, בלי לגעת בליבה. בנוסף, כפילות בין מקורות (אותו תשלום מאפל פי וגם מ-SMS) נתפסת במקום אחד.
 
-ראו את [תרשים ה-Class](diagrams/class.md).
+ראו את [תרשים ה-Class](diagrams/class.png).
 
 ## שתי חלופות לחלק המרכזי: רישום אוטומטי של אפל פי
 
@@ -98,7 +98,16 @@ flowchart TB
 
 ## תרשימים
 
-- [תרשים Use Case](diagrams/use-case.md)
-- [תרשים Class](diagrams/class.md)
-- [תרשים Sequence: רישום תשלום באפל פי](diagrams/sequence.md)
-- [סקיצה של המסך הראשי](ui-sketch.png)
+המקורות בפורמט Mermaid נמצאים לצד התמונות, באותו שם עם סיומת `.md`.
+
+### תרשים Use Case
+![תרשים Use Case](diagrams/use-case.png)
+
+### תרשים Class
+![תרשים Class](diagrams/class.png)
+
+### תרשים Sequence: רישום תשלום באפל פי (US1)
+![תרשים Sequence](diagrams/sequence.png)
+
+### סקיצה של המסך הראשי
+![סקיצה של המסך הראשי](ui-sketch.png)
