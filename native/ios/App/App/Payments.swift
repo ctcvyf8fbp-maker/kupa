@@ -35,6 +35,37 @@ struct RecordPaymentIntent: AppIntent {
     }
 }
 
+/// "רישום הודעת חיוב": the same for a charge SMS from the credit card company. A Shortcuts automation on
+/// Messages (a message from the card company) runs it with the message's text. The text waits in the same
+/// list, and when קופה קטנה opens, native.js reads it with the charge-message reader (intakeSms in charges.js),
+/// which also skips codes and ads, and a charge already recorded by the Apple Pay automation.
+struct RecordMessageIntent: AppIntent {
+    static let title: LocalizedStringResource = "רישום הודעת חיוב"
+    static let description = IntentDescription(
+        "שומר הודעת SMS על חיוב בכרטיס, והיא נרשמת בקופה קטנה כשפותחים אותה. באוטומציה של ההודעות בוחרים בשדה את תוכן ההודעה.")
+    static let openAppWhenRun = false
+
+    @Parameter(title: "הודעה")
+    var message: String
+
+    @Parameter(title: "שולח")
+    var sender: String?
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("רישום הודעת חיוב \(\.$message)") {
+            \.$sender
+        }
+    }
+
+    func perform() async throws -> some IntentResult {
+        let text = message.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return .result() }
+        let item = PaymentQueue.addMessage(text, from: sender ?? "")
+        await PaymentQueue.announceMessage(item)
+        return .result()
+    }
+}
+
 /// The payments "רישום תשלום" recorded that קופה קטנה hasn't taken yet, in a file in the app's own folder.
 /// KupaPlugin (SceneDelegate.swift) hands them to the page, and removes them once the page has saved them.
 enum PaymentQueue {
@@ -93,6 +124,27 @@ enum PaymentQueue {
         return payment
     }
 
+    /// a charge SMS from "רישום הודעת חיוב", kept as text until the page reads it
+    @discardableResult
+    static func addMessage(_ text: String, from sender: String) -> [String: Any] {
+        let item: [String: Any] = [
+            "id": UUID().uuidString,
+            "sms": String(text.prefix(6000)),
+            "from": String(sender.trimmingCharacters(in: .whitespacesAndNewlines).prefix(80)),
+            "ts": (Date().timeIntervalSince1970 * 1000).rounded()
+        ]
+        lock.lock()
+        var list = read()
+        list.append(item)
+        if list.count > 500 {
+            list.removeFirst(list.count - 500)
+        }
+        write(list)
+        lock.unlock()
+        NotificationCenter.default.post(name: added, object: nil)
+        return item
+    }
+
     static func remove(_ ids: Set<String>) {
         lock.lock()
         defer { lock.unlock() }
@@ -114,6 +166,18 @@ enum PaymentQueue {
             return 0
         }
         return (value * 100).rounded() / 100
+    }
+
+    /// a short notification that the message was kept; the page reads the amount when it opens
+    static func announceMessage(_ item: [String: Any]) async {
+        let center = UNUserNotificationCenter.current()
+        let settings = await center.notificationSettings()
+        guard [.authorized, .provisional, .ephemeral].contains(settings.authorizationStatus) else { return }
+        let content = UNMutableNotificationContent()
+        content.body = "הודעת החיוב נשמרה. היא תירשם כשפותחים את קופה קטנה."
+        content.threadIdentifier = "kupa-payments"
+        let id = "kupa-sms-" + (item["id"] as? String ?? UUID().uuidString)
+        try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: nil))
     }
 
     /// "נרשמו 12.90 ₪ · קפה", if קופה קטנה may show notifications (the reminders' permission)

@@ -39,6 +39,7 @@ class KupaViewController: CAPBridgeViewController {
     /// For the Simulator test in .github/workflows/ios.yml, which can't run a Shortcuts automation:
     ///   -kupaTestPayment "amount|business|card"        a payment already waiting when the page opens
     ///   -kupaTestPaymentLater "amount|business|card"   "רישום תשלום" itself, 15 seconds later, with the page open
+    ///   -kupaTestMessage "text"                        a charge SMS from "רישום הודעת חיוב", waiting when the page opens
     private func simulatePayments() {
         let args = ProcessInfo.processInfo.arguments
         func value(_ name: String) -> [String]? {
@@ -47,6 +48,9 @@ class KupaViewController: CAPBridgeViewController {
         }
         if let p = value("-kupaTestPayment") {
             PaymentQueue.add(amount: p[0], merchant: p[1], card: p[2])
+        }
+        if let p = value("-kupaTestMessage") {
+            PaymentQueue.addMessage(p[0], from: "")
         }
         if let p = value("-kupaTestPaymentLater") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 15) {

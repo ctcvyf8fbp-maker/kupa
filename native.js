@@ -80,7 +80,9 @@ const Native={
     try{
       const list=((await K.payments())||{}).payments||[];if(!list.length)return;
       const added=[];let ask=null;
-      for(const p of list){
+      // charge messages from "רישום הודעת חיוב" go to the charge-message reader, all together
+      const sms=list.filter(p=>p.sms).map(p=>String(p.sms));
+      for(const p of list){if(p.sms)continue;
         const amount=parseAmount(p.amount);
         if(!amount){ask=ask||p;continue}
         const e=addPayment({amount,merchant:p.merchant,card:p.card,when:Number(p.ts)||Date.now(),wid:String(p.id||"")});
@@ -90,6 +92,7 @@ const Native={
       await K.paymentsDone({ids:list.map(p=>p.id)});
       if(added.length===1)paidToast(added[0]);
       else if(added.length)toast(`נרשמו ${added.length} תשלומים חדשים`);
+      if(sms.length){const from=(list.find(p=>p.sms&&p.from)||{}).from||"";const n=S.expenses.length;await intakeSms(sms.join("\n\n"),from);console.log("kupa-sms "+JSON.stringify({messages:sms.length,recorded:S.expenses.length-n}))}
       if(ask)addFor(String(ask.merchant||"").trim().slice(0,60));
       console.log("kupa-payments "+JSON.stringify({taken:list.length,added:added.length}));
     }catch(e){console.log("kupa-payments failed "+(e&&e.message||e))}

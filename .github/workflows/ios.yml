@@ -133,6 +133,14 @@ jobs:
           xcrun simctl io "$UDID" screenshot "$OUT/5-payments.png"
           grep -a -E "kupa-payments|ERROR|Error|error" "$OUT/app-console-payments.log" | head -20 || true
           test "$(grep -a -c 'kupa-payments {"taken":1,"added":1}' "$OUT/app-console-payments.log")" -ge 2
+          # "רישום הודעת חיוב": a charge SMS waiting when the app opens is read and recorded
+          xcrun simctl launch --console-pty --terminate-running-process "$UDID" il.kupaktana.app \
+            -kupaTestMessage 'מקס: בכרטיסך המסתיים ב-5678 אושרה עסקה בסך 120 ש"ח ב-שופרסל.' \
+            > "$OUT/app-console-sms.log" 2>&1 &
+          sleep 15
+          xcrun simctl io "$UDID" screenshot "$OUT/6-sms.png"
+          grep -a -E "kupa-sms|kupa-payments|ERROR|Error|error" "$OUT/app-console-sms.log" | head -20 || true
+          grep -a -q 'kupa-sms {"messages":1,"recorded":1}' "$OUT/app-console-sms.log"
 
       - name: Results to the ios-build tag
         if: always()
