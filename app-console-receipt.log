@@ -1,0 +1,25 @@
+2026-12-07 15:32:59.209 App[21532:64463] DiskCookieStorage changing policy from 2 to 0, cookie file: file:///Users/runner/Library/Developer/CoreSimulator/Devices/28D304CA-AAE3-493B-A79D-D6836367C71C/data/Containers/Data/Application/3740E7E8-9631-4A5A-93A8-EB3661CB1B04/Library/Cookies/il.kupaktana.app.binarycookies
+⚡️  Loading app at capacitor://localhost...
+⚡️  To Native ->  Kupa statusBar 105964695
+⚡️  TO JS undefined
+⚡️  To Native ->  Kupa addListener 105964696
+⚡️  To Native ->  App addListener 105964697
+⚡️  To Native ->  App getLaunchUrl 105964698
+⚡️  To Native ->  App addListener 105964699
+⚡️  To Native ->  Kupa payments 105964700
+⚡️  TO JS undefined
+⚡️  To Native ->  LocalNotifications addListener 105964701
+⚡️  To Native ->  LocalNotifications checkPermissions 105964702
+⚡️  TO JS {"payments":[{"merchant":"ADDICT","ts":1796657579323,"card":"","amount":"185.00","id":"D8DE1CB8-CEFA-4747-8760-1A3DF4FDDB28"},{"receipt":"E1348E4D-F54D-481A-B776-0CE53B7C1FD8.pdf","text":"אדיקט נ.א בע\"מ\nחשבונית מס קבלה 60139\/SHOP\nמכנסיים 180.00\nסוודר 
+⚡️  [log] - kupa-native {"secure":true,"subtle":true,"idb":true,"share":true,"speech":true,"plugins":["App","CapacitorCookies","CapacitorHttp","Console","Kupa","LocalNotifications","SystemBars","WebView"]}
+⚡️  TO JS {"display":"prompt"}
+⚡️  To Native ->  Kupa paymentsDone 105964703
+⚡️  TO JS undefined
+⚡️  WebView loaded
+⚡️  To Native ->  Kupa receiptFile 105964704
+⚡️  TO JS {"data":"JVBERi0xLjMKJcTl8uXrp\/Og0MTGCjMgMCBvYmoKPDwgL0ZpbHRlciAvRmxhdGVEZWNvZGUgL0xlbmd0aCA5ODggPj4Kc3RyZWFtCngBrVfLjtQwELznK8w+IAHG6\/bbVxAS4gKI3IDTShyQ9rDa\/5co28kkdpzZmRWXSWY06m5XV1W3H9l39sjuPj4Ru39igj3d4yvhReBTBsG1NopJ5bmzxrL7B\/ZhZGTzH\/JjfGB34yg7Yu
+⚡️  [log] - kupa-receipt {"fromText":true,"total":289,"paid":185,"date":""}
+⚡️  To Native ->  Kupa paymentsDone 105964705
+⚡️  TO JS undefined
+⚡️  [log] - kupa-receipts {"taken":1,"attached":1,"created":0}
+⚡️  [log] - kupa-payments {"taken":2,"added":1}

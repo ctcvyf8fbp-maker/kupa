@@ -1,0 +1,26 @@
+2026-12-07 15:32:02.578 App[19617:59665] DiskCookieStorage changing policy from 2 to 0, cookie file: file:///Users/runner/Library/Developer/CoreSimulator/Devices/28D304CA-AAE3-493B-A79D-D6836367C71C/data/Containers/Data/Application/3740E7E8-9631-4A5A-93A8-EB3661CB1B04/Library/Cookies/il.kupaktana.app.binarycookies
+⚡️  Loading app at capacitor://localhost...
+⚡️  To Native ->  Kupa statusBar 20318731
+⚡️  TO JS undefined
+⚡️  To Native ->  Kupa addListener 20318732
+⚡️  To Native ->  App addListener 20318733
+⚡️  To Native ->  App getLaunchUrl 20318734
+⚡️  To Native ->  App addListener 20318735
+⚡️  TO JS undefined
+⚡️  To Native ->  Kupa payments 20318736
+⚡️  TO JS {"payments":[{"ts":1796657522807,"card":"Max 1234","id":"AE6DEB06-DCC3-454A-9CD3-93C7904D191E","merchant":"קפה ג'ו","amount":"12.90 ₪"}]}
+⚡️  [log] - kupa-native {"secure":true,"subtle":true,"idb":true,"share":true,"speech":true,"plugins":["App","CapacitorCookies","CapacitorHttp","Console","Kupa","LocalNotifications","SystemBars","WebView"]}
+⚡️  To Native ->  LocalNotifications addListener 20318737
+⚡️  To Native ->  LocalNotifications checkPermissions 20318738
+⚡️  To Native ->  Kupa paymentsDone 20318739
+⚡️  TO JS undefined
+⚡️  TO JS {"display":"prompt"}
+⚡️  WebView loaded
+⚡️  [log] - kupa-payments {"taken":1,"added":1}
+⚡️  TO JS {}
+⚡️  To Native ->  Kupa payments 20318740
+⚡️  TO JS {"payments":[{"id":"292FE4A1-9278-4D55-9FFF-82B1A11936FF","card":"","ts":1796657538551,"amount":"₪1,234.50","merchant":"רמי לוי"}]}
+⚡️  To Native ->  Kupa paymentsDone 20318741
+⚡️  TO JS undefined
+⚡️  [log] - kupa-payments {"taken":1,"added":1}
+il.kupaktana.app: 19617
