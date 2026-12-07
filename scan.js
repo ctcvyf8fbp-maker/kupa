@@ -206,6 +206,13 @@ function receiptFields(src,known=[]){
       if(!best||sc>best.sc)best={t,sc}});
     if(best)r.merchant=best.t;
   }
+  // the part paid by card, when a voucher or cash paid the rest ("כרטיס אשראי 9550 185.00"): the card charge is
+  // what the Apple Pay automation or the card's message recorded, so a receipt can be matched to it
+  if(r.total){
+    const RC_CARD=/אשראי|כרטיס|ויזה|visa|מאסטר|master|ישראכרט|אמריקן|דיינרס|apple\s*pay|אפל\s*פי/i;
+    const paid=[];L.forEach((o,i)=>{if(RC_CARD.test(o.text)&&!RC_TOTAL.test(o.text))numsOf(i).forEach(n=>{if(!n.neg&&n.v<r.total-.005)paid.push(n.v)})});
+    if(paid.length)r.paid=Math.max(...paid);
+  }
   // a single product: the line whose price equals the total (used by the warranty vault)
   if(r.total){
     // items are listed above the total; below it come payment, change and tax
@@ -238,6 +245,6 @@ async function scanReceipt(blob,progress){
   const a=receiptFields(await OCR.read(blob,progress,true),known);
   if(a.total&&a.date)return a;
   const b=receiptFields(await OCR.read(blob,m=>progress&&progress({...m,again:true}),false),known);
-  return {total:a.total||b.total,date:a.date||b.date,merchant:a.merchant||b.merchant,product:a.product||b.product};
+  return {total:a.total||b.total,date:a.date||b.date,merchant:a.merchant||b.merchant,product:a.product||b.product,paid:a.total?a.paid:b.paid};
 }
 const ocrLabel=m=>m&&m.status==="recognizing text"?`${m.again?"קורא שוב, בדרך אחרת":"קורא את הקבלה"}… ${Math.round((m.progress||0)*100)}%`:"מכין את הסריקה (בפעם הראשונה זה לוקח קצת)…";

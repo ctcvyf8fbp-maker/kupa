@@ -39,6 +39,7 @@ class KupaViewController: CAPBridgeViewController {
     /// For the Simulator test in .github/workflows/ios.yml, which can't run a Shortcuts automation:
     ///   -kupaTestPayment "amount|business|card"        a payment already waiting when the page opens
     ///   -kupaTestPaymentLater "amount|business|card"   "רישום תשלום" itself, 15 seconds later, with the page open
+    ///   -kupaTestReceipt "line;line;…|message"         a PDF receipt from "שמירת קבלה", waiting when the page opens
     ///   -kupaTestMessage "text"                        a charge SMS from "רישום הודעת חיוב", waiting when the page opens
     private func simulatePayments() {
         let args = ProcessInfo.processInfo.arguments
@@ -48,6 +49,22 @@ class KupaViewController: CAPBridgeViewController {
         }
         if let p = value("-kupaTestPayment") {
             PaymentQueue.add(amount: p[0], merchant: p[1], card: p[2])
+        }
+        if let p = value("-kupaTestReceipt") {
+            // a PDF like the receipts PayPlus sends: the shop, the total, and the part paid by card
+            let lines = p[0].components(separatedBy: ";")
+            let renderer = UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 420, height: 60 + lines.count * 28))
+            let pdf = renderer.pdfData { context in
+                context.beginPage()
+                let style = NSMutableParagraphStyle()
+                style.alignment = .right
+                style.baseWritingDirection = .rightToLeft
+                for (i, line) in lines.enumerated() {
+                    (line as NSString).draw(in: CGRect(x: 20, y: 30 + i * 28, width: 380, height: 26),
+                                            withAttributes: [.font: UIFont.systemFont(ofSize: 16), .paragraphStyle: style])
+                }
+            }
+            try? ReceiptInbox.store(pdf, message: p[1], link: "")
         }
         if let p = value("-kupaTestMessage") {
             PaymentQueue.addMessage(p[0], from: "")
@@ -82,7 +99,8 @@ public class KupaPlugin: CAPPlugin, CAPBridgedPlugin, QLPreviewControllerDataSou
         CAPPluginMethod(name: "addEvents", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "statusBar", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "payments", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "paymentsDone", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "paymentsDone", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "receiptFile", returnType: CAPPluginReturnPromise)
     ]
     private var previewURL: URL?
 
@@ -105,6 +123,15 @@ public class KupaPlugin: CAPPlugin, CAPBridgedPlugin, QLPreviewControllerDataSou
     @objc func paymentsDone(_ call: CAPPluginCall) {
         PaymentQueue.remove(Set(call.getArray("ids", String.self) ?? []))
         call.resolve()
+    }
+
+    // a receipt file that "שמירת קבלה" downloaded (ReceiptInbox), as base64, for the page to keep
+    @objc func receiptFile(_ call: CAPPluginCall) {
+        guard let data = ReceiptInbox.data(call.getString("name") ?? "") else {
+            call.reject("missing")
+            return
+        }
+        call.resolve(["data": data.base64EncodedString()])
     }
 
     // Face ID (or Touch ID): whether the phone has it set up, and asking for it

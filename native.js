@@ -82,21 +82,66 @@ const Native={
       const added=[];let ask=null;
       // charge messages from "רישום הודעת חיוב" go to the charge-message reader, all together
       const sms=list.filter(p=>p.sms).map(p=>String(p.sms));
-      for(const p of list){if(p.sms)continue;
+      for(const p of list){if(p.sms||p.receipt)continue;
         const amount=parseAmount(p.amount);
         if(!amount){ask=ask||p;continue}
         const e=addPayment({amount,merchant:p.merchant,card:p.card,when:Number(p.ts)||Date.now(),wid:String(p.id||"")});
         if(e)added.push(e);
       }
       if(added.length){save();render()}
-      await K.paymentsDone({ids:list.map(p=>p.id)});
+      await K.paymentsDone({ids:list.filter(p=>!p.receipt).map(p=>p.id)});
       if(added.length===1)paidToast(added[0]);
       else if(added.length)toast(`נרשמו ${added.length} תשלומים חדשים`);
       if(sms.length){const from=(list.find(p=>p.sms&&p.from)||{}).from||"";const n=S.expenses.length;await intakeSms(sms.join("\n\n"),from);console.log("kupa-sms "+JSON.stringify({messages:sms.length,recorded:S.expenses.length-n}))}
+      // receipts from "שמירת קבלה", each removed from the phone's list once it's saved here
+      const recs=list.filter(p=>p.receipt);let attached=0,created=0,dup=0;
+      for(const p of recs){
+        let r=null;try{r=await this.receipt(K,p)}catch(e){console.log("kupa-receipt failed "+(e&&e.message||e))}
+        if(r==="attached")attached++;else if(r==="created")created++;else if(r==="dup")dup++;
+        try{await K.paymentsDone({ids:[p.id]})}catch{}
+      }
+      if(recs.length){
+        if(attached||created){save();render()}
+        toast(attached&&!created?(attached===1?"הקבלה צורפה להוצאה":`${attached} קבלות צורפו להוצאות`):created&&!attached?(created===1?"נרשמה הוצאה חדשה מהקבלה":`נרשמו ${created} הוצאות מקבלות`):attached||created?`${attached+created} קבלות נשמרו`:dup?"הקבלה כבר שמורה":"לא הצלחנו לקרוא את הקבלה. אפשר לצרף אותה ידנית");
+        console.log("kupa-receipts "+JSON.stringify({taken:recs.length,attached,created}));
+      }
       if(ask)addFor(String(ask.merchant||"").trim().slice(0,60));
       console.log("kupa-payments "+JSON.stringify({taken:list.length,added:added.length}));
     }catch(e){console.log("kupa-payments failed "+(e&&e.message||e))}
     finally{this.paying=false}
+  },
+
+  // one receipt from "שמירת קבלה": read it (the PDF's own text, or the picture of its first page), then attach
+  // it to the expense with the same amount within 3 days that has no receipt yet, or record a new expense
+  async receipt(K,p){
+    const blob=async name=>{const d=((await K.receiptFile({name}))||{}).data;if(!d)return null;
+      const bin=atob(d),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+      return new Blob([u],{type:name===p.receipt?p.rtype:"image/jpeg"})};
+    const file=await blob(p.receipt);if(!file)return null;
+    const known=knownMerchants();
+    let f=p.text?receiptFields(String(p.text),known):{total:0};
+    const fromText=!!f.total;
+    if(!f.total){const img=p.preview?await blob(p.preview):/^image\//.test(p.rtype)?file:null;if(img)f=await scanReceipt(img)}
+    console.log("kupa-receipt "+JSON.stringify({fromText,total:f.total,paid:f.paid||0,date:f.date||""}));
+    if(!f.total)return null;
+    const msg=String(p.msg||"");
+    const no=((String(p.text||"")+" "+msg).match(/\b[A-Z]{2,}\/\d{3,}\b/)||msg.match(/מספר\s+(\d{3,})/)||[])[0]||"";
+    if(no&&S.expenses.some(e=>e.receipt&&e.receipt.no===no))return "dup";
+    // the business: from the message ("...קבלה מספר SHOP/60139 מאדיקט נ.א בע"מ."), otherwise from the receipt
+    let name=((msg.match(/(?:מספר|מס['׳]?)\s+\S*\d\S*\s+מ([^\s.][^\n]{1,50}?)\.(?:\s|$)/)||[])[1]||"").replace(/\s*בע["'״׳]?מ$/,"").trim()||f.merchant||"";
+    name=name.slice(0,60);
+    const date=f.date||today(),d0=parseD(date);
+    const amounts=[f.paid,f.total].filter(Boolean);
+    const near=e=>Math.abs((parseD(e.date)-d0)/864e5);
+    const cands=S.expenses.filter(e=>!e.receipt&&amounts.some(a=>Math.abs(e.amount-a)<.02)&&near(e)<=3);
+    const n=norm(name).slice(0,4);
+    cands.sort((a,b)=>((n&&norm(b.merchant).includes(n))-(n&&norm(a.merchant).includes(n)))||near(a)-near(b));
+    const rid="r"+uid();await IDB.put(rid,file);
+    const receipt={local:true,rid,type:p.rtype};if(no)receipt.no=no;
+    if(cands[0]){cands[0].receipt=receipt;if(!cands[0].merchant&&name)cands[0].merchant=name;return "attached"}
+    const amount=f.paid||f.total;
+    S.expenses.push({id:uid(),amount,cat:autoCat(name)||"other",merchant:name,note:"",date,method:"credit",src:"receipt",receipt,ts:Date.now()});
+    return "created";
   },
 
   init(){

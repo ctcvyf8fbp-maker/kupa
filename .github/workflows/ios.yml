@@ -141,6 +141,15 @@ jobs:
           xcrun simctl io "$UDID" screenshot "$OUT/6-sms.png"
           grep -a -E "kupa-sms|kupa-payments|ERROR|Error|error" "$OUT/app-console-sms.log" | head -20 || true
           grep -a -q 'kupa-sms {"messages":1,"recorded":1}' "$OUT/app-console-sms.log"
+          # "שמירת קבלה": a PDF receipt (card part 185 of 289) waiting with a 185 payment is attached to it
+          xcrun simctl launch --console-pty --terminate-running-process "$UDID" il.kupaktana.app \
+            -kupaTestPayment "185.00|ADDICT|" \
+            -kupaTestReceipt 'אדיקט נ.א בע"מ;חשבונית מס קבלה SHOP/60139;מכנסיים 180.00;סוודר 160.00;לתשלום ₪289.00;שובר זיכוי 5110 ₪104.00;כרטיס אשראי 9550 ₪185.00;סה"כ ₪289.00|שלום! קיבלת חשבונית מס קבלה מספר SHOP/60139 מאדיקט נ.א בע"מ. לצפייה יש ללחוץ על הלינק: https://example.com/r' \
+            > "$OUT/app-console-receipt.log" 2>&1 &
+          sleep 60
+          xcrun simctl io "$UDID" screenshot "$OUT/7-receipt.png"
+          grep -a -E "kupa-receipt|kupa-payments|ERROR|Error|error" "$OUT/app-console-receipt.log" | head -20 || true
+          grep -a -q 'kupa-receipts {"taken":1,"attached":1,"created":0}' "$OUT/app-console-receipt.log"
 
       - name: Results to the ios-build tag
         if: always()
