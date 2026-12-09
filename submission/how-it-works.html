@@ -1,0 +1,244 @@
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>איך זה עובד · קופה קטנה</title><style>
+:root{--bg:#fbfaf8;--card:#fff;--ink:#1c1f2a;--soft:#5d6475;--line:#e7e4df;--accent:#e8552b;--accent-bg:#fdeee8;--ok:#1f8a54;--ok-bg:#e5f4ec;--warn:#b86e00;--warn-bg:#fdf1dc;--todo:#5d6475;--todo-bg:#eef0f3;--bad:#c4373c;--bad-bg:#fbe7e8;--code:#f2f1ee}
+@media (prefers-color-scheme:dark){:root{--bg:#14161c;--card:#1c1f27;--ink:#ecedf1;--soft:#a3a9b8;--line:#2c303b;--accent:#ff7a52;--accent-bg:#3a2219;--ok:#5cd394;--ok-bg:#163326;--warn:#f2b453;--warn-bg:#3a2c12;--todo:#a3a9b8;--todo-bg:#262a33;--bad:#ff8085;--bad-bg:#3b1d20;--code:#262a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 "Segoe UI",-apple-system,BlinkMacSystemFont,Arial,"Noto Sans Hebrew",sans-serif}
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .in{max-width:860px;margin:auto;padding:10px 20px;display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none}
+nav .brand{font-weight:700;margin-inline-end:10px;white-space:nowrap;color:var(--ink);text-decoration:none}
+nav .brand span{color:var(--accent)}
+nav a.tab{white-space:nowrap;text-decoration:none;color:var(--soft);padding:6px 12px;border-radius:999px;font-size:15px}
+nav a.tab:hover{background:var(--todo-bg);color:var(--ink)}
+nav a.tab.on{background:var(--accent-bg);color:var(--accent);font-weight:600}
+main{max-width:860px;margin:auto;padding:36px 20px 80px}
+h1{font-size:34px;line-height:1.25;margin:0 0 8px;letter-spacing:-.01em}
+h1+p{color:var(--soft);margin-top:0}
+h2{font-size:23px;margin:44px 0 12px;padding-top:6px;scroll-margin-top:70px}
+h2::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-inline-end:10px;vertical-align:middle;position:relative;top:-2px}
+h3{font-size:18px;margin:28px 0 8px}
+p,li{max-width:72ch}
+a{color:var(--accent);text-underline-offset:3px}
+strong{font-weight:650}
+ul,ol{padding-inline-start:22px}li{margin:4px 0}
+code{font-family:ui-monospace,Consolas,monospace;font-size:.86em;background:var(--code);padding:1px 6px;border-radius:5px;direction:ltr;unicode-bidi:isolate}
+.tw{overflow-x:auto;margin:16px 0;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.5}
+th{background:var(--todo-bg);text-align:start;font-weight:650;color:var(--ink)}
+th,td{padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top;text-align:start}
+tr:last-child td{border-bottom:0}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
+.ok{background:var(--ok-bg);color:var(--ok)}.warn{background:var(--warn-bg);color:var(--warn)}.todo{background:var(--todo-bg);color:var(--todo)}.bad{background:var(--bad-bg);color:var(--bad)}
+.toc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 20px;margin:20px 0 8px}
+.toc b{font-size:14px;color:var(--soft);font-weight:600}
+.toc ol,.toc ul{margin:6px 0 0;columns:2;column-gap:28px}.toc ul.plain{list-style:none;padding-inline-start:0}.toc li{font-size:15px;break-inside:avoid}
+.toc a{color:var(--ink);text-decoration:none}.toc a:hover{color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:24px 0}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;text-decoration:none;color:var(--ink);transition:border-color .15s,transform .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card b{display:block;font-size:18px;margin-bottom:4px}.card span{color:var(--soft);font-size:15px}
+footer{max-width:860px;margin:auto;padding:0 20px 40px;color:var(--soft);font-size:14px}
+@media (max-width:600px){body{font-size:16px}h1{font-size:28px}.toc ol,.toc ul{columns:1}th,td{padding:8px 10px}}
+@media print{nav,.toc,footer{display:none}body{background:#fff;color:#000;font-size:11.5pt}main{padding:0;max-width:none}.tw{border-color:#ccc}h2{break-after:avoid}tr{break-inside:avoid}a{color:#000}}
+</style></head><body><nav><div class="in"><a class="brand" href="index.html">קופה <span>קטנה</span></a><a class="tab" href="final-report.html">הדוח הסופי</a><a class="tab" href="work-split.html">חלוקת עבודה</a><a class="tab" href="work-plan.html">תכנון עבודה</a><a class="tab" href="sprints.html">הערות ספרינט</a><a class="tab" href="tests.html">בדיקות ותוצאות</a><a class="tab on" href="how-it-works.html">איך זה עובד</a></div></nav><main><h1 id="קופה-קטנה-איך-כל-דבר-עובד">קופה קטנה: איך כל דבר עובד</h1>
+<p><strong>צוות:</strong> יובל מיטרני, סאלח גבר</p><div class="toc"><b>בעמוד הזה</b><ul class="plain"><li><a href="#1-סריקת-קבלה-איך-היא-מזהה-את-הסכום-scanjs">1. סריקת קבלה: איך היא מזהה את הסכום (scan.js)</a></li><li><a href="#2-רישום-אוטומטי-בתשלום-עם-apple-pay-nativejs-appjs">2. רישום אוטומטי בתשלום עם Apple Pay (native.js, app.js)</a></li><li><a href="#3-קריאת-הודעת-חיוב-מחברת-האשראי-chargesjs">3. קריאת הודעת חיוב מחברת האשראי (charges.js)</a></li><li><a href="#4-זיהוי-קטגוריה-אוטומטי-appjs">4. זיהוי קטגוריה אוטומטי (app.js)</a></li><li><a href="#5-תקציב-אפשר-ליום-ותחזית-לחודש-appjs">5. תקציב, "אפשר ליום" ותחזית לחודש (app.js)</a></li><li><a href="#6-הוצאות-קבועות-ותשלומים-appjs">6. הוצאות קבועות ותשלומים (app.js)</a></li><li><a href="#7-מטבע-זר-extrasjs">7. מטבע זר (extras.js)</a></li><li><a href="#8-כספת-האחריות-warrantyjs">8. כספת האחריות (warranty.js)</a></li><li><a href="#9-איפה-נשמר-המידע-appjs">9. איפה נשמר המידע (app.js)</a></li><li><a href="#10-נעילה-בקוד-ו-face-id-extrasjs">10. נעילה בקוד ו-Face ID (extras.js)</a></li><li><a href="#11-תזכורות-pushjs-serverworkerjs">11. תזכורות (push.js, server/worker.js)</a></li><li><a href="#12-איך-בודקים-שכל-זה-עובד">12. איך בודקים שכל זה עובד</a></li></ul></div>
+<p>המסמך מסביר מה קורה מאחורי כל פעולה באפליקציה, בשפה פשוטה. ליד כל נושא כתוב באיזה קובץ נמצא הקוד, למי שרוצה לקרוא אותו.</p>
+<h2 id="1-סריקת-קבלה-איך-היא-מזהה-את-הסכום-scanjs">1. סריקת קבלה: איך היא מזהה את הסכום (<code>scan.js</code>)</h2>
+<p>כשמצלמים קבלה, הכול קורה בתוך הטלפון. התמונה לא נשלחת לשום שרת. התהליך עובר ארבעה שלבים.</p>
+<h3 id="שלב-1-מכינים-את-התמונה">שלב 1: מכינים את התמונה</h3>
+<ul>
+<li><strong>מגדילים או מקטינים</strong> את התמונה כך שהצד הארוך יהיה בערך 2,200 פיקסלים. בגודל הזה האותיות קריאות למנוע.</li>
+<li><strong>הופכים לאפור.</strong></li>
+<li><strong>מיישרים את התאורה.</strong> כל נקודה בתמונה מחולקת בבהירות הממוצעת של הסביבה שלה. כך צל של יד או של הטלפון על הקבלה לא מסתיר את הטקסט.</li>
+</ul>
+<h3 id="שלב-2-קוראים-את-הטקסט">שלב 2: קוראים את הטקסט</h3>
+<p>את הקריאה עושה <strong>Tesseract</strong>, מנוע חינמי לזיהוי טקסט בתמונות (OCR). הוא רץ בתוך הדפדפן או האפליקציה, ונטען מהתיקייה <code>vendor/ocr</code>.</p>
+<ul>
+<li>הוא קורא <strong>עברית ואנגלית יחד</strong>. בעברית לבד הוא קורא מספרים גרוע.</li>
+<li><strong>בעיה:</strong> בשורה מימין לשמאל, המנוע לפעמים מבלבל את סדר הספרות של מספר.</li>
+<li><strong>הפתרון:</strong> לכל מילה יש מיקום על הדף. הקוד לוקח רק את המילים שיש בהן ספרות ומסדר אותן משמאל לימין לפי המיקום. חלקים שכמעט נוגעים זה בזה מתחברים חזרה למספר אחד. כך "26" ו-".00" חוזרים להיות 26.00.</li>
+</ul>
+<h3 id="שלב-3-מוצאים-את-הסכום-לתשלום">שלב 3: מוצאים את הסכום לתשלום</h3>
+<p>בקבלה יש הרבה מספרים: מחירים של מוצרים, הנחות, מע"מ, עודף. הקוד אוסף את <strong>כל הסכומים</strong> בקבלה, ונותן לכל אחד <strong>ניקוד</strong>:</p>
+<div class="tw"><table>
+<thead>
+<tr class="header">
+<th>מה יש בשורה</th>
+<th>ניקוד</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>המילים "לתשלום" או "total"</td>
+<td>6+</td>
+</tr>
+<tr class="even">
+<td>המילים "סה"כ" או "סך הכול"</td>
+<td>5+</td>
+</tr>
+<tr class="odd">
+<td>המילה "סה"כ" בשורה הקודמת, והסכום בשורה הזאת</td>
+<td>4+</td>
+</tr>
+<tr class="even">
+<td>מילים של אמצעי תשלום: "אשראי", "ויזה", "חיוב"</td>
+<td>2+</td>
+</tr>
+<tr class="odd">
+<td>אותו סכום מופיע בקבלה יותר מפעם אחת</td>
+<td>עד 2+</td>
+</tr>
+<tr class="even">
+<td>זה הסכום הגדול ביותר בקבלה</td>
+<td>1+</td>
+</tr>
+<tr class="odd">
+<td>השורה נמצאת בחלק התחתון של הקבלה</td>
+<td>1+</td>
+</tr>
+<tr class="even">
+<td>מילים כמו "הנחה", "עודף", "כמות", "מזומן", "חיסכון"</td>
+<td>6-</td>
+</tr>
+<tr class="odd">
+<td>השורה מדברת על מע"מ (ולא על "כולל מע"מ")</td>
+<td>4-</td>
+</tr>
+</tbody>
+</table></div>
+<p>הסכום עם הניקוד הגבוה ביותר נבחר, בתנאי שקיבל לפחות 2. אם אין כזה, השדה נשאר ריק, ואת ממלאת אותו בעצמך. עדיף ריק מאשר סכום שגוי.</p>
+<p><strong>דוגמה.</strong> בקבלה כתוב:</p>
+<pre><code>חלב 3%        6.90
+לחם           12.00
+הנחת מועדון   -2.00
+סה&quot;כ לתשלום   16.90
+ויזה          16.90</code></pre>
+<ul>
+<li>16.90 בשורה "סה"כ לתשלום" מקבל: 6 (לתשלום), 1 (מופיע פעמיים), 1 (הגדול ביותר), 1 (בחלק התחתון). בסך הכול <strong>9</strong>.</li>
+<li>12.00 מקבל רק 0 או 1.</li>
+<li>2.00 שלילי, ולכן לא נספר בכלל.</li>
+<li><strong>התוצאה: 16.90.</strong></li>
+</ul>
+<p><strong>מקרה מיוחד:</strong> אם חלק מהסכום שולם בשובר או במזומן, הקוד שומר בנפרד את החלק ששולם באשראי. זה עוזר לחבר את הקבלה לחיוב שכבר נרשם מהארנק או מהודעת החיוב.</p>
+<h3 id="שלב-4-מוצאים-את-התאריך-העסק-והמוצר">שלב 4: מוצאים את התאריך, העסק והמוצר</h3>
+<ul>
+<li><strong>תאריך:</strong> הקוד מחפש תאריך בצורה כמו 9/12/2026 או 09.12.26. אם יש שורה עם המילה "תאריך", היא מקבלת עדיפות. תאריך בעתיד, או לפני יותר משנתיים, נפסל, כי זה כנראה מספר אחר שנקרא לא נכון.</li>
+<li><strong>שם העסק:</strong> קודם הקוד מחפש בשמונה השורות העליונות שם שכבר מוכר לאפליקציה: עסקים שרשמת בעבר, או מילות זיהוי של קטגוריות. הוא סולח על אות אחת שנקראה לא נכון ועל י או ו שחסרות. אם לא נמצא שם מוכר, נבחרת השורה העליונה שנראית כמו שם:
+<ul>
+<li><strong>נפסלות:</strong> כתובת, ח.פ., טלפון, "קבלה מס'".</li>
+<li><strong>בונוס:</strong> שורה שהאותיות בה גדולות יותר, כי שם העסק מודפס בדרך כלל באותיות גדולות.</li>
+</ul></li>
+<li><strong>המוצר</strong> (בשביל כספת האחריות): השורה שהמחיר בה שווה לסכום הכולל. בדרך כלל זו קנייה של מוצר אחד, כמו מקרר.</li>
+</ul>
+<p><strong>אם חסר סכום או תאריך</strong>, הקוד קורא את התמונה <strong>פעם שנייה</strong>, הפעם בלי יישור התאורה, ולוקח מכל קריאה את מה שמצא.</p>
+<p><strong>בסוף את תמיד רואה את התוצאה</strong> ויכולה לתקן לפני השמירה. ליד השדות כתוב "מולא מהקבלה. כדאי לבדוק שזה נכון".</p>
+<h2 id="2-רישום-אוטומטי-בתשלום-עם-apple-pay-nativejs-appjs">2. רישום אוטומטי בתשלום עם Apple Pay (<code>native.js</code>, <code>app.js</code>)</h2>
+<ol type="1">
+<li>משלמים עם הטלפון.</li>
+<li>אוטומציה ביישום <strong>קיצורים</strong> של האייפון מופעלת כשמשתמשים בכרטיס מהארנק. היא מקבלת את הסכום, שם העסק ושם הכרטיס.</li>
+<li>האוטומציה מריצה את הפעולה <strong>"רישום תשלום"</strong> של קופה קטנה. הפעולה רושמת את ההוצאה ברקע, בלי לפתוח את האפליקציה.</li>
+<li>האפליקציה בוחרת קטגוריה לבד (סעיף 4) ומזהה את הכרטיס לפי 4 הספרות האחרונות או לפי השם שלו.</li>
+</ol>
+<p><strong>מניעת כפילות:</strong> אותה קנייה יכולה להגיע גם מהארנק וגם מהודעת SMS של חברת האשראי. תשלום לא נרשם פעם שנייה במקרים האלה:</p>
+<ul>
+<li>יש כבר הוצאה עם אותו סכום, שנרשמה מהודעת SMS בחצי השעה האחרונה.</li>
+<li>יש כבר הוצאה עם אותו סכום ואותו עסק, שנרשמה ב-3 הדקות האחרונות.</li>
+</ul>
+<h2 id="3-קריאת-הודעת-חיוב-מחברת-האשראי-chargesjs">3. קריאת הודעת חיוב מחברת האשראי (<code>charges.js</code>)</h2>
+<p>הפעולה <strong>"רישום הודעת חיוב"</strong> מקבלת את הטקסט של ה-SMS, ואז:</p>
+<ol type="1">
+<li><strong>מזהה מי שלח:</strong> ישראכרט, כאל, מקס, אמריקן אקספרס, דיינרס, הבנקים ועוד, לפי השם שמופיע בהודעה.</li>
+<li><strong>מזהה איזו הודעה זו.</strong> רק חיוב וזיכוי נרשמים. השאר נדחות או מסומנות:
+<ul>
+<li><strong>חיוב:</strong> נרשם כהוצאה.</li>
+<li><strong>זיכוי:</strong> נרשם כסכום שלילי.</li>
+<li><strong>קוד אימות:</strong> נדחה.</li>
+<li><strong>פרסומת:</strong> נדחית.</li>
+<li><strong>עסקה שלא אושרה:</strong> נדחית.</li>
+<li><strong>משיכה מכספומט:</strong> מסומנת בנפרד.</li>
+<li><strong>סיכום חודשי:</strong> מסומן בנפרד.</li>
+</ul></li>
+<li><strong>מוצא את הסכום:</strong> מספר שבא אחרי מילים כמו "בסך", "על סך", "חויב", או ליד סימן מטבע (₪, $, €). אם המטבע זר, הסכום מומר לשקלים (סעיף 7).</li>
+<li><strong>מוצא את שם העסק:</strong> לפי התבניות של כל חברה. למשל "בבית העסק <em><strong>", "עסקה ב-</strong></em> בסך", או אצל ישראכרט "בסך 60.71 ש"ח ב___".</li>
+<li><strong>מוצא את הכרטיס:</strong> 4 ספרות אחרי "המסתיים ב" או אחרי כוכביות. אם הכרטיס חדש, הוא נוסף לרשימת הכרטיסים שלך.</li>
+<li><strong>בודק כפילות:</strong>
+<ul>
+<li>לכל הודעה נשמרת "חתימה". אותה הודעה לא תירשם פעמיים.</li>
+<li>אם כבר יש הוצאה עם אותו סכום ואותו כרטיס בתאריך קרוב, למשל מהארנק, ההודעה מחוברת אליה ולא נוצרת הוצאה חדשה.</li>
+</ul></li>
+</ol>
+<h2 id="4-זיהוי-קטגוריה-אוטומטי-appjs">4. זיהוי קטגוריה אוטומטי (<code>app.js</code>)</h2>
+<p>כשנרשמת הוצאה, הקטגוריה נבחרת לפי שם העסק:</p>
+<ol type="1">
+<li><strong>קודם מה שלמדנו ממך.</strong> כל פעם שאת שומרת הוצאה, האפליקציה זוכרת איזו קטגוריה בחרת לעסק הזה. בפעם הבאה היא תבחר אותה.</li>
+<li><strong>אחר כך מילות הזיהוי.</strong> לכל קטגוריה יש רשימת מילים, ואפשר לערוך אותה בהגדרות. למשל "שופרסל" ו"רמי לוי" שייכות לסופר. אם כמה מילים מתאימות, <strong>המילה הארוכה מנצחת</strong>. כך "סופר פארם" הולך לפארם ולא לסופר.</li>
+<li>אם שום דבר לא מתאים, הקטגוריה היא <strong>"אחר"</strong>.</li>
+</ol>
+<h2 id="5-תקציב-אפשר-ליום-ותחזית-לחודש-appjs">5. תקציב, "אפשר ליום" ותחזית לחודש (<code>app.js</code>)</h2>
+<ul>
+<li><strong>נשארו:</strong> התקציב החודשי פחות מה שהוצאת עד עכשיו.</li>
+<li><strong>אפשר ליום:</strong> מה שנשאר, מחולק במספר הימים שנשארו בחודש, כולל היום.</li>
+<li><strong>צפי לחודש:</strong> החישוב מפריד בין הוצאות יומיומיות להוצאות שבאות פעם בחודש, כמו שכירות, מנויים ותשלומים.
+<ul>
+<li><strong>ההוצאות היומיומיות:</strong> הממוצע היומי שלהן, כפול מספר הימים בחודש.</li>
+<li><strong>ההוצאות הקבועות:</strong> מתווספות פעם אחת. גם הקבועות שעוד לא ירדו החודש נכללות.</li>
+<li>כך שכירות של 5,000 ₪ בתחילת החודש לא "מנפחת" את התחזית.</li>
+</ul></li>
+<li><strong>הפס הצבעוני:</strong> כתום כרגיל, צהוב מעל 85% מהתקציב, אדום בחריגה. הקו הדק על הפס מראה איפה "צריך" להיות לפי היום בחודש.</li>
+</ul>
+<h2 id="6-הוצאות-קבועות-ותשלומים-appjs">6. הוצאות קבועות ותשלומים (<code>app.js</code>)</h2>
+<ul>
+<li><strong>הוצאה קבועה</strong>, כמו ועד בית או ספוטיפיי, נרשמת לבד בכל חודש ביום שהגדרת.
+<ul>
+<li><strong>כשהחיוב כבר נרשם:</strong> אם הוא הגיע מהארנק או מהודעה, האפליקציה מזהה אותו. התנאים הם אותו סכום ותאריך בטווח של 3 ימים. במקרה כזה ההוצאה הקבועה לא נרשמת פעם שנייה.</li>
+</ul></li>
+<li><strong>קנייה בתשלומים:</strong> כשרושמים קנייה בתשלומים, היא מתחלקת להוצאה בכל חודש. האגורות העודפות הולכות לתשלום הראשון, כך שהסכום הכולל נשאר מדויק.</li>
+</ul>
+<h2 id="7-מטבע-זר-extrasjs">7. מטבע זר (<code>extras.js</code>)</h2>
+<p>שער ההמרה לשקלים נלקח מ-<strong>Frankfurter</strong>, שירות חינמי של שערי הבנק המרכזי האירופי. הסכום המקורי נשמר ליד ההוצאה, למשל "12.99 $".</p>
+<h2 id="8-כספת-האחריות-warrantyjs">8. כספת האחריות (<code>warranty.js</code>)</h2>
+<ul>
+<li>לכל מוצר נשמרים תאריך הקנייה, מספר חודשי האחריות, וכמה ימים אפשר להחזיר.</li>
+<li><strong>תאריך הסיום</strong> = תאריך הקנייה + חודשי האחריות. הפס מראה כמה מהאחריות כבר עבר.</li>
+<li><strong>התראות:</strong>
+<ul>
+<li><strong>"נגמרת בקרוב":</strong> כשנשארו 45 יום או פחות.</li>
+<li><strong>"אפשר עוד להחזיר":</strong> כשנשארו 14 יום או פחות לביטול העסקה.</li>
+</ul></li>
+<li>החיפוש בכספת עובד על שם המוצר, החנות והמילים בקבלה.</li>
+</ul>
+<h2 id="9-איפה-נשמר-המידע-appjs">9. איפה נשמר המידע (<code>app.js</code>)</h2>
+<ul>
+<li><strong>היום:</strong>
+<ul>
+<li><strong>בזיכרון של הדפדפן או של האפליקציה בטלפון:</strong> ההוצאות, הקטגוריות וההגדרות נשמרים ב-<code>localStorage</code>.</li>
+<li><strong>בנפרד, ב-IndexedDB:</strong> תמונות הקבלות, כי הן גדולות.</li>
+<li><strong>מה זה אומר:</strong> אין שרת שמחזיק את הנתונים, והם נמצאים רק במכשיר הזה.</li>
+</ul></li>
+<li><strong>גיבוי:</strong> בהגדרות אפשר להוריד קובץ גיבוי (JSON, כולל הקבלות) ולשחזר ממנו במכשיר אחר. אפשר גם לייצא לאקסל (CSV).</li>
+<li><strong>בית משותף:</strong> אם בוחרים לשתף עם בן או בת זוג, הנתונים מסתנכרנים דרך <strong>Firebase Firestore</strong>. החיבור נעשה בלי שם משתמש (חשבון אנונימי), עם קוד הזמנה.</li>
+<li><strong>מתוכנן (US6):</strong> כניסה עם <strong>חשבון Google</strong> דרך Firebase. הנתונים יישמרו ב-Firestore תחת החשבון שלך, כדי לפתוח אותם גם מהמחשב ולא לאבד אותם אם הטלפון הולך לאיבוד. הפירוט ב<a href="work-plan.html">תכנון העבודה</a>.</li>
+</ul>
+<h2 id="10-נעילה-בקוד-ו-face-id-extrasjs">10. נעילה בקוד ו-Face ID (<code>extras.js</code>)</h2>
+<ul>
+<li><strong>הקוד לא נשמר כמו שהוא.</strong>
+<ul>
+<li>הקוד מחובר ל"מלח": רצף אקראי שנוצר לכל משתמש.</li>
+<li>מהצירוף מחושב <strong>SHA-256</strong>, פעולה שאי אפשר להפוך חזרה לקוד.</li>
+<li>נשמרת רק התוצאה. כשמקלידים קוד, מחשבים אותה שוב ומשווים.</li>
+</ul></li>
+<li><strong>Face ID</strong> עובד דרך WebAuthn, אותה מערכת של "כניסה עם מפתח גישה" באתרים. הפנים לא יוצאות מהטלפון, והאפליקציה מקבלת רק "אושר" או "לא אושר".</li>
+</ul>
+<h2 id="11-תזכורות-pushjs-serverworkerjs">11. תזכורות (<code>push.js</code>, <code>server/worker.js</code>)</h2>
+<ul>
+<li>תזכורות, למשל לפני סוף אחריות, נשלחות דרך שרת קטן ב-<strong>Cloudflare</strong>.</li>
+<li><strong>ההצפנה:</strong> הטלפון מצפין כל תזכורת לפני ששולח אותה לשרת. השרת רק שומר אותה עד הזמן שלה ושולח.</li>
+<li><strong>המחיקה:</strong> תזכורת נמחקת אחרי שנשלחה. כיבוי התזכורות מוחק הכול מיד.</li>
+<li><strong>באפליקציה לאייפון:</strong> התזכורות הן התראות מקומיות של הטלפון, בלי שרת בכלל.</li>
+</ul>
+<h2 id="12-איך-בודקים-שכל-זה-עובד">12. איך בודקים שכל זה עובד</h2>
+<ul>
+<li><code>tests/acceptance.cjs</code> מריץ את האפליקציה בדפדפן אוטומטי ובודק 14 תרחישים מתוך סיפורי המשתמש, כולל פענוח הודעות חיוב.</li>
+<li>התוצאות והתקלות שנמצאו מתועדות ב-<a href="tests.html">בדיקות ותוצאות</a>.</li>
+</ul>
+</main><footer>קופה קטנה · יובל מיטרני וסאלח גבר · שיטות פיתוח תוכנה</footer></body></html>

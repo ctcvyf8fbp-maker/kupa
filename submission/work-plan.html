@@ -40,8 +40,8 @@ tr:last-child td{border-bottom:0}
 footer{max-width:860px;margin:auto;padding:0 20px 40px;color:var(--soft);font-size:14px}
 @media (max-width:600px){body{font-size:16px}h1{font-size:28px}.toc ol,.toc ul{columns:1}th,td{padding:8px 10px}}
 @media print{nav,.toc,footer{display:none}body{background:#fff;color:#000;font-size:11.5pt}main{padding:0;max-width:none}.tw{border-color:#ccc}h2{break-after:avoid}tr{break-inside:avoid}a{color:#000}}
-</style></head><body><nav><div class="in"><a class="brand" href="index.html">קופה <span>קטנה</span></a><a class="tab" href="final-report.html">הדוח הסופי</a><a class="tab" href="work-split.html">חלוקת עבודה</a><a class="tab on" href="work-plan.html">תכנון עבודה</a><a class="tab" href="sprints.html">הערות ספרינט</a><a class="tab" href="tests.html">בדיקות ותוצאות</a></div></nav><main><h1 id="קופה-קטנה-תכנון-עבודה">קופה קטנה: תכנון עבודה</h1>
-<p><strong>צוות:</strong> יובל מיטרני, סאלח גבר · <strong>חלוקת העבודה:</strong> <a href="work-split.html">חלוקת עבודה</a> · <strong>מה נעשה בכל ספרינט:</strong> <a href="sprints.html">הערות ספרינט</a></p><div class="toc"><b>בעמוד הזה</b><ol><li><a href="#לוח-זמנים">לוח זמנים</a></li><li><a href="#משימות-לספרינטים-4-ו-5">משימות לספרינטים 4 ו-5</a></li><li><a href="#איך-עובדים">איך עובדים</a></li><li><a href="#סיכונים-לתכנון">סיכונים לתכנון</a></li></ol></div>
+</style></head><body><nav><div class="in"><a class="brand" href="index.html">קופה <span>קטנה</span></a><a class="tab" href="final-report.html">הדוח הסופי</a><a class="tab" href="work-split.html">חלוקת עבודה</a><a class="tab on" href="work-plan.html">תכנון עבודה</a><a class="tab" href="sprints.html">הערות ספרינט</a><a class="tab" href="tests.html">בדיקות ותוצאות</a><a class="tab" href="how-it-works.html">איך זה עובד</a></div></nav><main><h1 id="קופה-קטנה-תכנון-עבודה">קופה קטנה: תכנון עבודה</h1>
+<p><strong>צוות:</strong> יובל מיטרני, סאלח גבר · <strong>חלוקת העבודה:</strong> <a href="work-split.html">חלוקת עבודה</a> · <strong>מה נעשה בכל ספרינט:</strong> <a href="sprints.html">הערות ספרינט</a></p><div class="toc"><b>בעמוד הזה</b><ol><li><a href="#לוח-זמנים">לוח זמנים</a></li><li><a href="#משימות-לספרינטים-4-ו-5">משימות לספרינטים 4 ו-5</a></li><li><a href="#מתוכנן-כניסה-עם-חשבון-google-us6">מתוכנן: כניסה עם חשבון Google (US6)</a></li><li><a href="#איך-עובדים">איך עובדים</a></li><li><a href="#סיכונים-לתכנון">סיכונים לתכנון</a></li></ol></div>
 <p>העבודה מחולקת לחמישה ספרינטים לפי מפגשי הקורס. שלושת הראשונים הושלמו. ספרינט 4 מתחיל עכשיו ונגמר בבדיקת ההתקדמות במפגש 9.</p>
 <h2 id="לוח-זמנים">לוח זמנים</h2>
 <div class="tw"><table>
@@ -240,8 +240,46 @@ footer{max-width:860px;margin:auto;padding:0 20px 40px;color:var(--soft);font-si
 <td>שניהם</td>
 <td><span class="pill todo">לביצוע</span></td>
 </tr>
+<tr class="odd">
+<td>34</td>
+<td>החלטה איפה נשמר המידע: Firebase Firestore, שכבר משמש את הבית המשותף</td>
+<td>US6</td>
+<td>גבוהה</td>
+<td>5</td>
+<td>שניהם</td>
+<td><span class="pill ok">בוצע</span> הוחלט</td>
+</tr>
+<tr class="even">
+<td>35</td>
+<td>כניסה לאפליקציה עם חשבון Google, כדי לפתוח את אותם נתונים גם מהמחשב</td>
+<td>US6</td>
+<td>גבוהה</td>
+<td>5</td>
+<td>יובל</td>
+<td><span class="pill todo">לביצוע</span></td>
+</tr>
+<tr class="odd">
+<td>36</td>
+<td>העברת הנתונים מהמכשיר לחשבון בכניסה הראשונה, וכללי אבטחה שכל משתמש רואה רק את שלו</td>
+<td>US6</td>
+<td>גבוהה</td>
+<td>5</td>
+<td>סאלח</td>
+<td><span class="pill todo">לביצוע</span></td>
+</tr>
 </tbody>
 </table></div>
+<h2 id="מתוכנן-כניסה-עם-חשבון-google-us6">מתוכנן: כניסה עם חשבון Google (US6)</h2>
+<p><strong>הסיפור:</strong> כמשתמשת, אני רוצה להיכנס עם חשבון ה-Google שלי, כדי לראות את ההוצאות שלי גם מהמחשב ולא לאבד אותן אם הטלפון הולך לאיבוד.</p>
+<p><strong>המצב היום:</strong> הנתונים נשמרים רק במכשיר שבו נרשמו. אפשר לשתף אותם רק דרך "בית משותף", שמתחבר בלי שם משתמש. זה עוד לא בוצע.</p>
+<p><strong>מה החלטנו:</strong></p>
+<ul>
+<li><strong>איפה נשמר המידע:</strong> ב-Firebase Firestore, אותו מסד נתונים שכבר משמש את הבית המשותף. כך לא צריך שרת חדש.</li>
+<li><strong>איך נכנסים:</strong> Firebase Authentication עם כפתור "כניסה עם Google". אותו חשבון עובד באייפון ובמחשב.</li>
+<li><strong>מה נשאר במכשיר:</strong> עותק מקומי, כדי שהאפליקציה תעבוד גם בלי אינטרנט ותסתנכרן כשיש חיבור.</li>
+<li><strong>פרטיות:</strong> כללי האבטחה של Firestore יאפשרו לכל משתמש לקרוא ולכתוב רק את הנתונים שלו. נעדכן את מדיניות הפרטיות.</li>
+</ul>
+<p><strong>בדיקת קבלה:</strong> נכנסים עם אותו חשבון Google בשני מכשירים. הוצאה שנרשמת באחד מופיעה בשני תוך כמה שניות. משתמש אחר לא רואה אותה.</p>
 <h2 id="איך-עובדים">איך עובדים</h2>
 <ul>
 <li><strong>כל שינוי בקוד הולך דרך Pull Request.</strong> השני סוקר אותו מול הדרישות וכותב הערה קצרה: מה נבדק, מה נמצא ומה שונה. רק אחר כך ממזגים.</li>
@@ -263,10 +301,14 @@ footer{max-width:860px;margin:auto;padding:0 20px 40px;color:var(--soft);font-si
 <td>הודעת החיוב ב-SMS רושמת את אותו תשלום. בהדגמה מראים את שתי הדרכים</td>
 </tr>
 <tr class="even">
+<td>הכניסה עם Google לא תהיה מוכנה עד ההגשה</td>
+<td>הנתונים ממשיכים להישמר במכשיר. בדוח מציגים אותה כעבודה הבאה</td>
+</tr>
+<tr class="odd">
 <td>אין מספיק משתמשי בדיקה עם אייפון</td>
 <td>האתר עובד בכל טלפון, ואפשר לבדוק בו את US2 ו-US3</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>ההתקנה העצמית באייפון פגה אחרי 7 ימים</td>
 <td>SideStore מרענן לבד. לפני ההדגמה מתקינים מחדש</td>
 </tr>

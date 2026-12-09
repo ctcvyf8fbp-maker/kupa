@@ -32,6 +32,7 @@
 |---|---|
 | חלוקת עבודה | [docs/work-split.md](docs/work-split.md) |
 | תכנון עבודה | [docs/work-plan.md](docs/work-plan.md) |
+| איך כל דבר עובד: סריקת קבלה, הודעות חיוב, תחזית ועוד | [docs/how-it-works.md](docs/how-it-works.md) |
 | הערות ספרינט | [docs/sprints.md](docs/sprints.md) |
 | בדיקות ותוצאות | [docs/tests.md](docs/tests.md) |
 | הדוח הסופי | [report/final-report.pdf](report/final-report.pdf) ([מקור](report/final-report.md)) |
