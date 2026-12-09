@@ -184,8 +184,16 @@ function homeView(){
     meter=`<div class="meter"><div class="meter-track"><div class="meter-fill" style="width:${Math.min(pct,1)*100}%;background:${col}"></div>${isCur?`<div class="meter-pace" style="right:${passed/dim*100}%" title="קצב צפוי"></div>`:""}</div>
       <div class="meter-row"><span>${left>=0?`נשארו <b class="num">${fmt(left)} ₪</b> מתוך ${fmt(S.budget)}`:`<b style="color:#ffb4bc">חריגה של ${fmt(-left)} ₪</b> מהתקציב`}</span>${perDay?`<span>אפשר <b class="num">${fmt(perDay)} ₪</b> ליום</span>`:""}</div></div>`;
   }else meter=`<button class="set-budget" data-act="budget"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>הגדרת תקציב חודשי</button>`;
+  // everyday spending, day by day (rent, subscriptions and installments are left out, as in the forecast)
+  const byDay=Array(dim).fill(0);
+  items.forEach(e=>{if(e.recur||e.inst||!(e.amount>0))return;const d=+String(e.date).slice(8,10);if(d>=1&&d<=dim)byDay[d-1]+=e.amount});
+  const peak=Math.max(...byDay),pday=byDay.indexOf(peak)+1,tday=isCur?now.getDate():0;
+  const marks=[1,8,15,22,29].filter(d=>d<=dim&&(!tday||Math.abs(d-tday)>2));
+  const daily=peak>0?`<div class="daily"><div class="daily-h"><span>הוצאות יומיומיות לפי יום</span><span>הכי הרבה: <b class="num">${fmt(peak)} ₪</b> ב-${pday}</span></div>
+    <div class="daily-bars" style="--n:${dim}" role="img" aria-label="הוצאות יומיומיות לפי יום ב${MONTHS[view.getMonth()]}. הכי הרבה ${fmt(peak)} ₪, ב-${pday} בחודש${tday?`. היום ${fmt(byDay[tday-1])} ₪`:""}">${byDay.map((v,i)=>`<span class="${i+1===tday?"now":tday&&i+1>tday?"fut":i+1===pday?"peak":""}">${v?`<i style="height:${Math.max(6,v/peak*100).toFixed(1)}%"></i>`:""}</span>`).join("")}</div>
+    <div class="daily-x" style="--n:${dim}" aria-hidden="true">${marks.map(d=>`<span style="grid-column:${d}">${d}</span>`).join("")}${tday?`<span class="now" style="grid-column:${tday}">${tday}</span>`:""}</div></div>`:"";
   const hero=`<section class="hero"><div class="eyebrow">${isCur?"הוצאתי החודש":"הוצאות ב"+MONTHS[view.getMonth()]}</div>
-    <div class="big num">${money(total)}</div>${meter}
+    <div class="big num">${money(total)}</div>${meter}${daily}
     <div class="hero-stats"><div><small>${isCur?"היום":"עסקאות"}</small><b class="num">${isCur?fmt(todayTotal)+" ₪":items.length}</b></div><div><small>ממוצע ליום</small><b class="num">${fmt(avg)} ₪</b></div><div><small>${isCur?"צפי לחודש":"הכי גדולה"}</small><b class="num">${isCur?fmt(forecast):fmt(Math.max(0,...items.map(e=>e.amount)))} ₪</b></div></div></section>`;
 
   const quick=`<div class="quick"><button class="pay" data-act="pay"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/></svg></div><span>שילמתי עכשיו באשראי<small>סכום ושם העסק, והקטגוריה מזוהה לבד</small></span></button>

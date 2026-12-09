@@ -98,9 +98,21 @@ function warrantyView(){
   let shown=wFilter==="arch"?items.filter(i=>i.archived).map(i=>[i,wStatus(i)]):st.filter(([,s])=>wFilter==="all"||(wFilter==="gone"?(s.key==="gone"||s.key==="none"):s.key===wFilter));
   const rank=s=>s.key==="soon"?0:s.key==="ok"?1:2;
   shown.sort((a,b)=>rank(a[1])-rank(b[1])||(a[1].left??1e9)-(b[1].left??1e9)||String(b[0].date).localeCompare(String(a[0].date)));
+  // when each warranty ends, on a line that starts today and runs in whole years past the last one
+  let tl="";
+  const tli=st.filter(([,s])=>s.end&&s.left>=0).sort((a,b)=>a[1].left-b[1].left);
+  if(tli.length){
+    const now=new Date();now.setHours(12,0,0,0);
+    const years=Math.max(1,Math.ceil((tli[tli.length-1][1].left+1)/365.25));
+    const span=Math.round((wAddMonths(now,years*12)-now)/864e5);
+    const pos=d=>Math.min(100,d/span*100);
+    const ticks=[];for(let y=now.getFullYear()+1;y<now.getFullYear()+60;y++){const d=Math.round((new Date(y,0,1,12)-now)/864e5);if(d>span)break;if(pos(d)>12)ticks.push([y,pos(d)])}
+    tl=`<div class="wtl"><div class="daily-h"><span>מתי נגמרת האחריות</span>${tli.some(([,s])=>s.key==="soon")?`<span><i class="key"></i>נגמרת בקרוב</span>`:""}</div>
+      <div class="tl">${tli.map(([i,s],k)=>{const r=pos(s.left).toFixed(2),h=k%2?84:34,c=s.key==="soon"?" soon":"";return `<i class="tl-s${c}" style="right:${r}%;height:${h}%"></i><button class="tl-m${c}" data-witem="${esc(i.id)}" style="right:${r}%;bottom:${h}%" aria-label="${esc(i.name||"מוצר")}: ${esc(s.label)}, עד ${esc(wFmtD(s.end))}"></button>`}).join("")}<span class="tl-0">היום</span>${ticks.map(([y,p])=>`<span class="tl-t" style="right:${p.toFixed(2)}%">${y}</span>`).join("")}</div></div>`;
+  }
   const hero=`<section class="hero whero"><div class="eyebrow">איפה האחריות שלי?</div><h2 class="wtitle">מה קניתי?</h2>
     <form class="wask" id="wAsk" autocomplete="off"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/></svg><input id="wAskIn" placeholder="חיפוש: מכונת כביסה, מקרר, טלוויזיה…" aria-label="חיפוש בקניות" enterkeyhint="search"><button type="submit">חיפוש</button></form>
-    <div class="hero-stats"><div><small>מוצרים</small><b class="num">${live.length}</b></div><div><small>באחריות עכשיו</small><b class="num">${active.length}</b></div><div><small>שווי מוגן</small><b class="num">${fmt(active.reduce((a,[i])=>a+(+i.price||0),0))} ₪</b></div></div></section>`;
+    <div class="hero-stats"><div><small>מוצרים</small><b class="num">${live.length}</b></div><div><small>באחריות עכשיו</small><b class="num">${active.length}</b></div><div><small>שווי מוגן</small><b class="num">${fmt(active.reduce((a,[i])=>a+(+i.price||0),0))} ₪</b></div></div>${tl}</section>`;
   const add=`<div class="quick"><button class="pay" data-wact="scan"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg></div><span>צילום חשבונית<small>הפרטים ימולאו מהצילום</small></span></button>
     <button class="cash" data-wact="manual"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>ידנית</button></div>`;
   const ans=`<section class="card wanswer" id="wAnswer" hidden aria-live="polite"><div class="card-h"><h2>תוצאות</h2><button class="x" id="wAnsX" aria-label="סגירה"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><p id="wAnsText"></p><div class="wlist" id="wAnsItems"></div></section>`;

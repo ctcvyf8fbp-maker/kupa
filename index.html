@@ -103,6 +103,35 @@ svg{display:block}
 .hero-stats small{display:block;font-size:12px;color:var(--ink-muted)}
 .hero-stats b{font-family:var(--display);font-weight:600;font-size:17px;white-space:nowrap}
 .set-budget{margin-top:14px;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.12);color:var(--ink-fg);padding:8px 14px;border-radius:999px;font-size:14px;font-weight:500}
+/* everyday spending by day, and when each warranty ends (both sit inside the dark hero card) */
+.daily{margin-top:16px}
+.daily-h{display:flex;justify-content:space-between;align-items:baseline;gap:4px 8px;font-size:13px;color:var(--ink-muted);flex-wrap:wrap}
+.daily-h b{color:var(--ink-fg);font-weight:600}
+.daily-h .key{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-inline-end:6px}
+.daily-bars{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:2px;height:48px;align-items:end;margin-top:12px}
+.daily-bars span{position:relative;height:100%;display:flex;align-items:flex-end;justify-content:center}
+.daily-bars span::after{content:"";position:absolute;bottom:-8px;left:50%;width:3px;height:3px;margin-left:-1.5px;border-radius:50%;background:var(--ink-muted);opacity:.55}
+.daily-bars i{display:block;width:100%;max-width:8px;border-radius:3px 3px 1px 1px;background:var(--ink-fg);opacity:.5}
+.daily-bars .peak i{opacity:1}
+.daily-bars .now i{background:var(--accent);opacity:1}
+.daily-bars .now::after{width:5px;height:5px;margin-left:-2.5px;bottom:-9px;background:var(--accent);opacity:1}
+.daily-bars .fut::after{opacity:.25}
+.daily-x{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));font-size:11px;line-height:1;color:var(--ink-muted);margin-top:17px}
+.daily-x span{grid-row:1;justify-self:center;white-space:nowrap}
+.daily-x .now{color:var(--accent);font-weight:700}
+.wtl{margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.12)}
+.tl{position:relative;height:60px;margin:14px 8px 26px;border-bottom:1px solid rgba(255,255,255,.3)}
+.tl-s{position:absolute;bottom:0;width:2px;margin-right:-1px;border-radius:2px;background:var(--ink-fg);opacity:.5}
+.tl-s.soon{background:var(--accent);opacity:1}
+.tl-m{position:absolute;z-index:1;width:28px;height:28px;margin:0 -14px -14px 0;border-radius:50%;-webkit-tap-highlight-color:transparent}
+.tl-m::after{content:"";position:absolute;top:8px;right:8px;width:12px;height:12px;border-radius:50%;background:var(--ink-fg);transition:transform .12s ease-out}
+.tl-m.soon::after{background:var(--accent)}
+.tl-m:active::after{transform:scale(1.3)}
+.tl-m:focus-visible{outline:2px solid var(--accent);outline-offset:0}
+.tl-0,.tl-t{position:absolute;top:100%;padding-top:7px;font-size:11px;line-height:1;color:var(--ink-muted);white-space:nowrap}
+.tl-0{right:-8px;color:var(--ink-fg);font-weight:600}
+.tl-t{transform:translateX(50%)}
+.tl-t::before{content:"";position:absolute;top:0;right:50%;width:1px;height:5px;background:rgba(255,255,255,.3)}
 
 /* quick pay */
 .quick{display:flex;gap:10px}
