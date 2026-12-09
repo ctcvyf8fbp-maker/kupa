@@ -1,0 +1,185 @@
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>חלוקת עבודה · קופה קטנה</title><style>
+:root{--bg:#fbfaf8;--card:#fff;--ink:#1c1f2a;--soft:#5d6475;--line:#e7e4df;--accent:#e8552b;--accent-bg:#fdeee8;--ok:#1f8a54;--ok-bg:#e5f4ec;--warn:#b86e00;--warn-bg:#fdf1dc;--todo:#5d6475;--todo-bg:#eef0f3;--bad:#c4373c;--bad-bg:#fbe7e8;--code:#f2f1ee}
+@media (prefers-color-scheme:dark){:root{--bg:#14161c;--card:#1c1f27;--ink:#ecedf1;--soft:#a3a9b8;--line:#2c303b;--accent:#ff7a52;--accent-bg:#3a2219;--ok:#5cd394;--ok-bg:#163326;--warn:#f2b453;--warn-bg:#3a2c12;--todo:#a3a9b8;--todo-bg:#262a33;--bad:#ff8085;--bad-bg:#3b1d20;--code:#262a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 "Segoe UI",-apple-system,BlinkMacSystemFont,Arial,"Noto Sans Hebrew",sans-serif}
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .in{max-width:860px;margin:auto;padding:10px 20px;display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none}
+nav .brand{font-weight:700;margin-inline-end:10px;white-space:nowrap;color:var(--ink);text-decoration:none}
+nav .brand span{color:var(--accent)}
+nav a.tab{white-space:nowrap;text-decoration:none;color:var(--soft);padding:6px 12px;border-radius:999px;font-size:15px}
+nav a.tab:hover{background:var(--todo-bg);color:var(--ink)}
+nav a.tab.on{background:var(--accent-bg);color:var(--accent);font-weight:600}
+main{max-width:860px;margin:auto;padding:36px 20px 80px}
+h1{font-size:34px;line-height:1.25;margin:0 0 8px;letter-spacing:-.01em}
+h1+p{color:var(--soft);margin-top:0}
+h2{font-size:23px;margin:44px 0 12px;padding-top:6px;scroll-margin-top:70px}
+h2::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-inline-end:10px;vertical-align:middle;position:relative;top:-2px}
+h3{font-size:18px;margin:28px 0 8px}
+p,li{max-width:72ch}
+a{color:var(--accent);text-underline-offset:3px}
+strong{font-weight:650}
+ul,ol{padding-inline-start:22px}li{margin:4px 0}
+code{font-family:ui-monospace,Consolas,monospace;font-size:.86em;background:var(--code);padding:1px 6px;border-radius:5px;direction:ltr;unicode-bidi:isolate}
+.tw{overflow-x:auto;margin:16px 0;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.5}
+th{background:var(--todo-bg);text-align:start;font-weight:650;color:var(--ink)}
+th,td{padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top;text-align:start}
+tr:last-child td{border-bottom:0}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
+.ok{background:var(--ok-bg);color:var(--ok)}.warn{background:var(--warn-bg);color:var(--warn)}.todo{background:var(--todo-bg);color:var(--todo)}.bad{background:var(--bad-bg);color:var(--bad)}
+.toc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 20px;margin:20px 0 8px}
+.toc b{font-size:14px;color:var(--soft);font-weight:600}
+.toc ol,.toc ul{margin:6px 0 0;columns:2;column-gap:28px}.toc ul.plain{list-style:none;padding-inline-start:0}.toc li{font-size:15px;break-inside:avoid}
+.toc a{color:var(--ink);text-decoration:none}.toc a:hover{color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:24px 0}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;text-decoration:none;color:var(--ink);transition:border-color .15s,transform .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card b{display:block;font-size:18px;margin-bottom:4px}.card span{color:var(--soft);font-size:15px}
+footer{max-width:860px;margin:auto;padding:0 20px 40px;color:var(--soft);font-size:14px}
+@media (max-width:600px){body{font-size:16px}h1{font-size:28px}.toc ol,.toc ul{columns:1}th,td{padding:8px 10px}}
+@media print{nav,.toc,footer{display:none}body{background:#fff;color:#000;font-size:11.5pt}main{padding:0;max-width:none}.tw{border-color:#ccc}h2{break-after:avoid}tr{break-inside:avoid}a{color:#000}}
+</style></head><body><nav><div class="in"><a class="brand" href="index.html">קופה <span>קטנה</span></a><a class="tab" href="final-report.html">הדוח הסופי</a><a class="tab on" href="work-split.html">חלוקת עבודה</a><a class="tab" href="work-plan.html">תכנון עבודה</a><a class="tab" href="sprints.html">הערות ספרינט</a><a class="tab" href="tests.html">בדיקות ותוצאות</a></div></nav><main><h1 id="קופה-קטנה-חלוקת-עבודה">קופה קטנה: חלוקת עבודה</h1>
+<p><strong>צוות:</strong> יובל מיטרני, סאלח גבר</p><div class="toc"><b>בעמוד הזה</b><ol><li><a href="#מי-אחראי-על-מה">מי אחראי על מה</a></li><li><a href="#הדוח-הסופי">הדוח הסופי</a></li><li><a href="#המצגת-עד-10-דקות-שניהם-מציגים">המצגת (עד 10 דקות, שניהם מציגים)</a></li><li><a href="#עבודה-עצמאית-לא-חלק-מהעבודה-המשותפת">עבודה עצמאית (לא חלק מהעבודה המשותפת)</a></li></ol></div>
+<p>כל אחד אחראי על חלק מהמוצר ועל חלק מהתהליך. כל אחד גם סוקר את ה-Pull Requests של השני, כך שכל שינוי עובר עין נוספת לפני שהוא נכנס.</p>
+<h2 id="מי-אחראי-על-מה">מי אחראי על מה</h2>
+<div class="tw"><table>
+<thead>
+<tr class="header">
+<th>תחום</th>
+<th>יובל מיטרני</th>
+<th>סאלח גבר</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>תפקיד בצוות</td>
+<td>בעלת המוצר (Product Owner)</td>
+<td>מנהל התהליך (Scrum Master)</td>
+</tr>
+<tr class="even">
+<td>סיפורי משתמש</td>
+<td>US1 ⭐ רישום אוטומטי של אפל פי (הסיפור המרכזי), US4 הודעות חיוב ב-SMS, US5 קבלות ב-SMS</td>
+<td>US2 הוספה ידנית, US3 תקציב ותחזית</td>
+</tr>
+<tr class="odd">
+<td>קוד</td>
+<td>האפליקציה לאייפון (Swift, Capacitor), פעולות הקיצורים, קליטת התשלומים</td>
+<td>טופס ההוספה, מסך הבית והתקציב, שיפורים לפי בדיקות הקבלה</td>
+</tr>
+<tr class="even">
+<td>בדיקות</td>
+<td>בדיקה באייפון אמיתי של US1, US4, US5. הבדיקות בסימולטור (GitHub Actions)</td>
+<td>הבדיקות האוטומטיות (<code>tests/acceptance.cjs</code>), מסמך הבדיקות (<code>docs/tests.md</code>), הרצה לפני כל מיזוג</td>
+</tr>
+<tr class="odd">
+<td>בדיקה עם משתמשים</td>
+<td>גיוס 5 משתמשי בדיקה והתקנה אצלם</td>
+<td>ניהול שבועיים של בדיקה ומדידת המדדים מההצעה</td>
+</tr>
+<tr class="even">
+<td>תהליך</td>
+<td>עדכון הבאקלוג לפי עדיפויות</td>
+<td>לוח GitHub Projects, ספרינטים, הערות ספרינט (<code>docs/sprints.md</code>)</td>
+</tr>
+<tr class="odd">
+<td>סקירת קוד</td>
+<td>סוקרת את ה-Pull Requests של סאלח</td>
+<td>סוקר את ה-Pull Requests של יובל</td>
+</tr>
+<tr class="even">
+<td>README</td>
+<td>הוראות התקנה והרצה, שימוש בכלי AI</td>
+<td>קישורים לכל המסמכים</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="הדוח-הסופי">הדוח הסופי</h2>
+<div class="tw"><table>
+<thead>
+<tr class="header">
+<th>פרק</th>
+<th>אחראי</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>המערכת: מה נבנה ולמי</td>
+<td>יובל</td>
+</tr>
+<tr class="even">
+<td>איך מריצים</td>
+<td>יובל</td>
+</tr>
+<tr class="odd">
+<td>תהליך הפיתוח: ספרינטים וסקירות</td>
+<td>סאלח</td>
+</tr>
+<tr class="even">
+<td>בדיקות ותוצאות</td>
+<td>סאלח</td>
+</tr>
+<tr class="odd">
+<td>שימוש ב-AI: כלי, גרסה, ואיפה הפלט היה שגוי</td>
+<td>יובל</td>
+</tr>
+<tr class="even">
+<td>סיכונים: אבטחה, פרטיות ואתיקה</td>
+<td>סאלח</td>
+</tr>
+<tr class="odd">
+<td>מה למדנו</td>
+<td>שניהם</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="המצגת-עד-10-דקות-שניהם-מציגים">המצגת (עד 10 דקות, שניהם מציגים)</h2>
+<div class="tw"><table>
+<thead>
+<tr class="header">
+<th>חלק</th>
+<th>מציג</th>
+<th>זמן</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>הבעיה והמשתמשים</td>
+<td>סאלח</td>
+<td>1 דקה</td>
+</tr>
+<tr class="even">
+<td>הפתרון והארכיטקטורה</td>
+<td>יובל</td>
+<td>1.5 דקות</td>
+</tr>
+<tr class="odd">
+<td>הדגמה חיה של US1: תשלום באפל פי נרשם לבד</td>
+<td>יובל</td>
+<td>2.5 דקות</td>
+</tr>
+<tr class="even">
+<td>הדגמה חיה של US2 ו-US3: הוספה ידנית ומסך התקציב</td>
+<td>סאלח</td>
+<td>2 דקות</td>
+</tr>
+<tr class="odd">
+<td>תהליך, בדיקות ותוצאות</td>
+<td>סאלח</td>
+<td>1.5 דקות</td>
+</tr>
+<tr class="even">
+<td>שימוש ב-AI ומה למדנו</td>
+<td>יובל</td>
+<td>1.5 דקות</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="עבודה-עצמאית-לא-חלק-מהעבודה-המשותפת">עבודה עצמאית (לא חלק מהעבודה המשותפת)</h2>
+<p>כל אחד כותב לבד את המחקר האישי ואת הרפלקציה, ומגיש אותם במודל. נושאי המחקר שונים:</p>
+<ul>
+<li><strong>יובל:</strong> Vibe coding.</li>
+<li><strong>סאלח:</strong> [הנושא שבחר בגיליון ההרשמה]</li>
+</ul>
+</main><footer>קופה קטנה · יובל מיטרני וסאלח גבר · שיטות פיתוח תוכנה</footer></body></html>

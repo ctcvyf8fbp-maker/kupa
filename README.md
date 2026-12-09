@@ -35,6 +35,7 @@
 | הערות ספרינט | [docs/sprints.md](docs/sprints.md) |
 | בדיקות ותוצאות | [docs/tests.md](docs/tests.md) |
 | הדוח הסופי | [report/final-report.pdf](report/final-report.pdf) ([מקור](report/final-report.md)) |
+| כל המסמכים כאתר קריא | [submission/index.html](submission/index.html) |
 
 ## מבנה הקוד
 
