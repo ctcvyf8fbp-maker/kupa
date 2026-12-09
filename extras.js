@@ -12,6 +12,7 @@ const ICON={
   doc:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>',
   play:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z"/></svg>',
   chev:'<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 6-6 6 6 6"/></svg>',
+  goal:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>',
   plus:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'
 };
 const monthTotal=(d,arr)=>(arr||S.expenses).filter(e=>e.date.startsWith(mkey(d))).reduce((a,e)=>a+e.amount,0);
@@ -692,8 +693,7 @@ function toolsCard(){
    ${row("import",ICON.up,"ייבוא דף פירוט אשראי","אקסל או CSV מישראכרט, מקס, כאל")}
    ${row("summary",ICON.doc,"סיכום חודשי ודוח PDF",`הסיכום של ${MONTHS[new Date(new Date().getFullYear(),new Date().getMonth()-1,1).getMonth()]}, והדפסה או שמירה כ-PDF`)}
    ${row("calendar",ICON.cal,"תזכורות אחריות ביומן","מוסיף ליומן תזכורת חודש לפני שהאחריות נגמרת")}
-   ${row("income","💰","הכנסות","משכורת והכנסות נוספות, כדי לראות כמה נשאר")}
-   ${row("goalnew","🎯","יעד חיסכון חדש","חופשה, קרן חירום, מחשב חדש")}
+   ${row("goalnew",ICON.goal,"יעד חיסכון חדש","חופשה, קרן חירום, מחשב חדש")}
    ${row("onboard",ICON.play,DEMO?"סיור באפליקציה":"נתוני דוגמה וסיור",DEMO?"המסכים שמסבירים מה יש כאן":"פתיחת גרסת הדגמה עם נתונים, בלי לגעת בנתונים שלכם")}
   </div></section>`;
 }

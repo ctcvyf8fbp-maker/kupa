@@ -1,6 +1,6 @@
 "use strict";
 /* ================= constants ================= */
-const APP_VERSION="11 · 4.12.2026";
+const APP_VERSION="12 · 9.12.2026";
 const DEMO=(()=>{try{if(new URLSearchParams(location.search).has("demo"))sessionStorage.setItem("kupa-demo","1");return sessionStorage.getItem("kupa-demo")==="1"}catch{return false}})();
 const KEY=DEMO?"kupa-demo-v1":"kupa-v2", OLDKEY="kupa-v1";
 const COLORS=["#3f9b6b","#e0703c","#3d7fd1","#8a5cd0","#d4487a","#c99a1c","#1f9d9d","#7a8299","#e05a5a","#5aa6e0","#b5651d","#6b9b2a"];
@@ -114,7 +114,7 @@ let tab="home", view=new Date(), filterCat="all", filterCard="all", query="";
 view.setDate(1);
 
 function applyTheme(){const r=document.documentElement;if(S.theme==="auto")r.removeAttribute("data-theme");else r.setAttribute("data-theme",S.theme);
-  document.querySelectorAll('meta[name="theme-color"]').forEach(m=>{const dark=S.theme==="auto"?/dark/.test(m.media):S.theme==="dark";m.content=dark?"#0c1020":"#f3f4f8"});
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m=>{const dark=S.theme==="auto"?/dark/.test(m.media):S.theme==="dark";m.content=dark?"#0b0b0c":"#ffffff"});
   if(NATIVE)Native.bar()}
 
 function monthItems(d=view){const k=mkey(d);return S.expenses.filter(e=>e.date.startsWith(k))}
@@ -129,7 +129,7 @@ function render(){
   $("nextM").disabled=vk>=mkey(new Date())&&!S.expenses.some(e=>e.date.slice(0,7)>vk)&&!(S.incomes||[]).some(x=>x.date.slice(0,7)>vk);
   document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-current",b.dataset.tab===tab?"page":"false"));
   const v=$("view");
-  v.innerHTML='<div class="view">'+({home:homeView,history:historyView,stats:statsView,settings:settingsView,warranty:warrantyView}[tab])()+'</div>';
+  v.innerHTML='<div class="view view-'+tab+'">'+({home:homeView,history:historyView,stats:statsView,settings:settingsView,warranty:warrantyView}[tab])()+'</div>';
   $("monthSel").hidden=tab==="warranty"||tab==="settings";
   $("gear").setAttribute("aria-current",tab==="settings"?"page":"false");
   bindView();if(tab==="warranty")bindWarranty(v);else v.querySelectorAll("[data-witem]").forEach(b=>b.onclick=()=>openItem(b.dataset.witem));
@@ -175,18 +175,28 @@ function homeView(){
   const due=isCur?sum(S.recurring.filter(r=>r.type!=="income"&&!(r.done||[]).includes(mkey(now)))):0;
   const forecast=fixed+due+avg*dim;
   const todayTotal=isCur?sum(items.filter(e=>e.date===today())):0;
-  let meter="";
+  // the budget: a bar under the total, with a mark where spending would be at an even pace
+  let budget;
   if(S.budget>0){
     const pct=total/S.budget, left=S.budget-total;
-    const daysLeft=dim-passed+1;
-    const perDay=isCur&&left>0?left/daysLeft:0;
-    const col=pct>1?"var(--bad)":pct>.85?"#f0a83a":"var(--accent)";
-    meter=`<div class="meter"><div class="meter-track"><div class="meter-fill" style="width:${Math.min(pct,1)*100}%;background:${col}"></div>${isCur?`<div class="meter-pace" style="right:${passed/dim*100}%" title="קצב צפוי"></div>`:""}</div>
-      <div class="meter-row"><span>${left>=0?`נשארו <b class="num">${fmt(left)} ₪</b> מתוך ${fmt(S.budget)}`:`<b style="color:#ffb4bc">חריגה של ${fmt(-left)} ₪</b> מהתקציב`}</span>${perDay?`<span>אפשר <b class="num">${fmt(perDay)} ₪</b> ליום</span>`:""}</div></div>`;
-  }else meter=`<button class="set-budget" data-act="budget"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>הגדרת תקציב חודשי</button>`;
-  const hero=`<section class="hero"><div class="eyebrow">${isCur?"הוצאתי החודש":"הוצאות ב"+MONTHS[view.getMonth()]}</div>
-    <div class="big num">${money(total)}</div>${meter}
-    <div class="hero-stats"><div><small>${isCur?"היום":"עסקאות"}</small><b class="num">${isCur?fmt(todayTotal)+" ₪":items.length}</b></div><div><small>ממוצע ליום</small><b class="num">${fmt(avg)} ₪</b></div><div><small>${isCur?"צפי לחודש":"הכי גדולה"}</small><b class="num">${isCur?fmt(forecast):fmt(Math.max(0,...items.map(e=>e.amount)))} ₪</b></div></div></section>`;
+    const perDay=isCur&&left>0?left/(dim-passed+1):0;
+    budget=`<div class="bud ${pct>1?"is-over":pct>.85?"is-warn":""}"><div class="bud-bar"><i style="width:${Math.min(pct,1)*100}%"></i>${isCur?`<span class="bud-pace" style="right:${passed/dim*100}%" title="הקצב הצפוי עד היום"></span>`:""}</div>
+      <div class="bud-row"><span>${left>=0?`נשארו <b class="num">${fmt(left)} ₪</b> מתוך ${fmt(S.budget)}`:`<b class="num over">חריגה של ${fmt(-left)} ₪</b> מהתקציב`}</span>${perDay?`<span>אפשר <b class="num">${fmt(perDay)} ₪</b> ליום</span>`:""}</div></div>`;
+  }else budget=`<button class="set-budget" data-act="budget">${ICON.plus}הגדרת תקציב חודשי</button>`;
+  // the month as a ruler: a column for every day, as tall as that day's everyday spending
+  const byDay=Array(dim).fill(0);
+  items.forEach(e=>{if(e.recur||e.inst||!(e.amount>0))return;const d=+e.date.slice(8,10);if(d>=1&&d<=dim)byDay[d-1]+=e.amount});
+  const peak=Math.max(...byDay),pday=byDay.indexOf(peak)+1,tday=isCur?now.getDate():0;
+  const marks=[1,8,15,22,29].filter(d=>d<=dim&&(!tday||Math.abs(d-tday)>2));
+  const ruler=peak>0?`<div class="ruler-h"><span>הוצאות יומיומיות לפי יום</span><span>הכי הרבה: <b class="num">${fmt(peak)} ₪</b> ב-${pday}</span></div>
+    <div class="ruler" style="--n:${dim}" role="img" aria-label="הוצאות יומיומיות לפי יום בחודש. הכי הרבה ${fmt(peak)} ₪, ב-${pday} ב${MONTHS[view.getMonth()]}">${byDay.map((v,i)=>`<span class="${i+1===tday?"now":tday&&i+1>tday?"fut":""}"><i style="height:${v?Math.max(4,v/peak*100):0}%"></i></span>`).join("")}</div>
+    <div class="ruler-x" style="--n:${dim}" aria-hidden="true">${marks.map(d=>`<span style="grid-column:${d}">${d}</span>`).join("")}${tday?`<span class="now" style="grid-column:${tday}">${tday}</span>`:""}</div>`:"";
+  const hero=`<section class="sw-hero">
+    <div class="sw-h"><span>${isCur?"הוצאתי החודש":"הוצאות ב"+MONTHS[view.getMonth()]}</span><span>${plural(items.length,"תנועה אחת","תנועות")}</span></div>
+    <div class="big num">${money(total)}</div>
+    ${budget}${ruler}
+    <div class="sw-stats"><div><small>${isCur?"היום":"קבועות"}</small><b class="num">${fmt(isCur?todayTotal:fixed)} ₪</b></div><div><small>ממוצע ליום</small><b class="num">${fmt(avg)} ₪</b></div><div><small>${isCur?"צפי לחודש":"הכי גדולה"}</small><b class="num${isCur&&S.budget>0&&forecast>S.budget?" over":""}">${isCur?fmt(forecast):fmt(Math.max(0,...items.map(e=>e.amount)))} ₪</b></div></div>
+  </section>`;
 
   const quick=`<div class="quick"><button class="pay" data-act="pay"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/></svg></div><span>שילמתי עכשיו באשראי<small>סכום ושם העסק, והקטגוריה מזוהה לבד</small></span></button>
     <button class="cash" data-act="cash"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>מזומן</button></div>`;
@@ -196,28 +206,28 @@ function homeView(){
   const top=Object.values(freq).filter(f=>f.c>=2).sort((a,b)=>b.c-a.c).slice(0,8);
   const repeat=top.length?`<section class="card"><div class="card-h"><h2>שוב פה?</h2><span>הקשה אחת למילוי</span></div><div class="repeat">${top.map(f=>{const c=catOf(f.cat);return `<button class="rchip" data-repeat="${esc(f.last.id)}" style="--c:${esc(c.color)}"><div class="cicon">${esc(c.icon)}</div><div><b>${esc(f.m)}</b><small class="num">${fmt2(f.last.amount)} ₪</small></div></button>`}).join("")}</div></section>`:"";
 
-  // insight vs last month same point
+  // compared with the same point last month, or the biggest category when there is no last month
   let insight="";
   if(isCur&&total>0){
     const pm=new Date(view.getFullYear(),view.getMonth()-1,1);
     const pk=mkey(pm);const cut=pk+"-"+pad(Math.min(now.getDate(),new Date(pm.getFullYear(),pm.getMonth()+1,0).getDate()));
     const prev=sum(S.expenses.filter(e=>e.date.startsWith(pk)&&e.date<=cut));
     if(prev>0){const diff=(total-prev)/prev;const up=diff>0;
-      insight=`<div class="insight"><div class="ii"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${up?'<path d="m5 15 7-7 7 7"/>':'<path d="m5 9 7 7 7-7"/>'}</svg></div><div>עד היום הוצאת <b>${Math.abs(Math.round(diff*100))}% ${up?"יותר":"פחות"}</b> מאשר באותה תקופה ב${MONTHS[pm.getMonth()]}, אז הוצאת <bdi>${fmt(prev)} ₪</bdi>.</div></div>`}
+      insight=`<div class="insight"><b class="ins-n num${up?" up":""}">${Math.abs(Math.round(diff*100))}%</b><div>${up?"יותר":"פחות"} ממה שהוצאת עד אותו יום ב${MONTHS[pm.getMonth()]}, אז הוצאת <bdi>${fmt(prev)} ₪</bdi>.</div></div>`}
     else{const byCat={};items.forEach(e=>byCat[e.cat]=(byCat[e.cat]||0)+e.amount);const tc=Object.entries(byCat).sort((a,b)=>b[1]-a[1])[0];
-      if(tc)insight=`<div class="insight"><div class="ii"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 8v5M12 16h.01"/></svg></div><div>הקטגוריה הגדולה החודש: <b>${esc(catOf(tc[0]).name)}</b>, ${Math.round(tc[1]/total*100)}% מההוצאות.</div></div>`}
+      if(tc)insight=`<div class="insight"><b class="ins-n num">${Math.round(tc[1]/total*100)}%</b><div>מההוצאות החודש הלכו ל<b>${esc(catOf(tc[0]).name)}</b>, הקטגוריה הגדולה.</div></div>`}
   }
 
-  // upcoming recurring
+  // fixed charges still to come this month, as calendar days
   let upcoming="";
   if(isCur&&S.recurring.length){
     const k=mkey(now);const next=S.recurring.filter(r=>r.type!=="income"&&!(r.done||[]).includes(k)).sort((a,b)=>a.day-b.day);
-    if(next.length)upcoming=`<section class="card"><div class="card-h"><h2>חיובים קבועים צפויים</h2><span class="num">${fmt(sum(next))} ₪</span></div>${next.map(r=>{const c=catOf(r.cat);return `<div class="row" style="--c:${esc(c.color)}"><div class="cicon">${esc(c.icon)}</div><div class="what"><b>${esc(r.name)}</b><small>ב-${r.day} לחודש</small></div><div class="amt num">${fmt2(r.amount)} ₪</div></div>`}).join("")}</section>`;
+    if(next.length)upcoming=`<section class="card"><div class="card-h"><h2>חיובים קבועים צפויים</h2><span class="num">${fmt(sum(next))} ₪</span></div><div class="cal">${next.map(r=>`<div class="cal-d"><b class="num">${Math.min(r.day||1,dim)}</b><small>ב${MONTHS[now.getMonth()]}</small><span>${esc(r.name)}</span><em class="num">${fmt2(r.amount)} ₪</em></div>`).join("")}</div></section>`;
   }
 
   const recent=`<section class="card"><div class="card-h"><h2>תנועות אחרונות</h2>${items.length>6?`<button class="more" data-tab-go="history">הכול (${items.length})</button>`:""}</div>${items.length?listHTML(items,6):emptyHTML(isCur?"עוד לא נרשמו הוצאות החודש":"אין הוצאות בחודש הזה",isCur?"אפשר להתחיל בכפתור הכתום. לוקח שתי שניות.":"אפשר לעבור לחודש אחר בחיצים למעלה.")}</section>`;
-  const walerts=isCur?wAlertsHTML(2):"";
-  return summaryBanner()+hero+incomeStrip(total)+(isCur?quick:"")+installCard()+walerts+budgetAlerts()+insight+goalsCard()+repeat+recent+upcoming;
+  const alerts=(isCur?wAlertsHTML(2):"")+budgetAlerts()+insight;
+  return summaryBanner()+hero+incomeStrip(total)+(isCur?quick:"")+installCard()+(alerts?`<div class="alerts">${alerts}</div>`:"")+goalsCard()+repeat+recent+upcoming;
 }
 
 // every word has to match the business, the note, the category or (for a number such as 5,200 or 54.90) the amount
@@ -286,31 +296,40 @@ function statsView(){
   return statsTools()+(total?donut+wk+catBudgetsCard()+splitCard()+subsCard()+bars+trend+kv+cardsKv+mer:subsCard()+trend+`<section class="card">${emptyHTML("אין עדיין נתונים לחודש הזה","אחרי כמה הוצאות יופיעו כאן גרפים ותובנות.")}</section>`);
 }
 
+const ICON_SAVE='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>';
 function settingsView(){
-  return `${chargesCard()}
+  const recFix=S.recurring.filter(r=>r.type!=="income");
+  const inc=monthIncomes(new Date()).reduce((a,x)=>a+x.amount,0);
+  const nRec=S.expenses.filter(e=>e.receipt).length+(S.items||[]).filter(i=>i.receipt).length;
+  const where=Sync.on?`מסונכרן עם ${esc(Sync.home?.name||"הבית המשותף")}`:DEMO?"מצב הדגמה: הנתונים כאן לדוגמה בלבד":"הכול נשמר במכשיר הזה בלבד";
+  const tile=(attr,label,val,sub)=>`<button class="stile" ${attr}><small>${label}</small><b class="num">${val}</b>${sub?`<span>${sub}</span>`:""}</button>`;
+  const row=(attr,ic,t,s)=>`<button class="set-item" ${attr}><div class="si">${ic}</div><div><b>${t}</b><small>${s}</small></div>${ICON.chev}</button>`;
+  const sec=lockRow()+notifyRow()+installRow();
+  return `<section class="s-head"><h2>הגדרות</h2><p><i class="dot${Sync.on?(Sync.status==="מסונכרן"?" ok":" warn"):""}"></i>${where}</p>
+    <div class="s-count"><div><b class="num">${S.expenses.length}</b><small>תנועות שמורות</small></div><div><b class="num">${nRec}</b><small>קבלות</small></div><div><b class="num">${(S.cards||[]).length}</b><small>כרטיסים</small></div></div></section>
+  <div class="stiles">
+    ${tile('data-act="budget"',"תקציב חודשי",S.budget?fmt(S.budget)+" ₪":"לא הוגדר",S.budget?"":"כמה מתכננים להוציא בחודש")}
+    ${tile('data-act="cats"',"קטגוריות",S.cats.length,"הוספה, עריכה ומילות זיהוי")}
+    ${tile('data-act="recurring"',"הוצאות קבועות",recFix.length?fmt(sum(recFix))+" ₪":"אין עדיין",recFix.length?plural(recFix.length,"חיוב אחד","חיובים")+" בחודש":"שכירות, מנויים, חוגים")}
+    ${tile('data-xact="income"',"הכנסות החודש",inc?fmt(inc)+" ₪":"אין עדיין",inc?"":"משכורת והכנסות נוספות")}
+  </div>
+  ${chargesCard()}
   ${DEMO?"":shareCard()}
+  ${sec?`<section class="card"><div class="card-h"><h2>אבטחה והתראות</h2></div><div class="set-list">${sec}</div></section>`:""}
+  <section class="card"><div class="card-h"><h2>מראה</h2></div><div class="themes">${[["auto","אוטומטי"],["light","בהיר"],["dark","כהה"]].map(([k,l])=>`<button class="theme-opt t-${k}" data-theme-set="${k}" aria-pressed="${S.theme===k}"><span class="tprev" aria-hidden="true"><span class="tp tp-l"><i></i><i></i><i></i></span><span class="tp tp-d"><i></i><i></i><i></i></span></span>${l}</button>`).join("")}</div></section>
   ${toolsCard()}
-  <section class="card"><div class="card-h"><h2>כללי</h2></div><div class="set-list">
-    ${lockRow()}
-    ${notifyRow()}
-    ${installRow()}
-    <button class="set-item" data-act="budget"><div class="si"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 9.5c0-1.2 1.3-2 3-2s3 .8 3 2-1.3 1.8-3 2.3-3 1.1-3 2.4 1.3 2 3 2 3-.8 3-2"/></svg></div><div><b>תקציב חודשי</b><small class="num">${S.budget?fmt(S.budget)+" ₪":"לא הוגדר"}</small></div><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 6-6 6 6 6"/></svg></button>
-    <button class="set-item" data-act="cats"><div class="si"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></div><div><b>קטגוריות</b><small>${S.cats.length} קטגוריות · הוספה, עריכה ומילות זיהוי</small></div><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 6-6 6 6 6"/></svg></button>
-    <button class="set-item" data-act="recurring"><div class="si"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg></div><div><b>הוצאות קבועות</b><small>${S.recurring.some(r=>r.type!=="income")?plural(S.recurring.filter(r=>r.type!=="income").length,"חיוב אחד","חיובים")+" · "+fmt(sum(S.recurring.filter(r=>r.type!=="income")))+" ₪ בחודש":"שכירות, מנויים, חוגים: נרשמות לבד כל חודש"}</small></div><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 6-6 6 6 6"/></svg></button>
-    <div class="set-item"><div class="si"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></div><div><b>מראה</b></div><div class="seg" style="flex:none">${[["auto","אוטומטי"],["light","בהיר"],["dark","כהה"]].map(([k,l])=>`<button data-theme-set="${k}" aria-pressed="${S.theme===k}">${l}</button>`).join("")}</div></div>
-  </div></section>
-
-  <section class="card"><div class="card-h"><h2>הנתונים שלך</h2></div><div class="howto">
-    <div>${Sync.on?"הנתונים מסונכרנים עם הבית המשותף, ויש עותק גם במכשיר הזה.":"הכול נשמר במכשיר הזה בלבד."} מומלץ לגבות מדי פעם, כדי לא לאבד נתונים ולהעביר אותם למכשיר אחר.</div>
-    <div class="btn-row"><button class="btn" data-act="csv">ייצוא לאקסל (CSV)</button><button class="btn" data-act="backup">גיבוי לקובץ</button><button class="btn" data-act="restore">שחזור מגיבוי</button></div>
-    <button class="btn danger" data-act="wipe">מחיקת כל הנתונים</button>
-  </div></section>
+  <section class="card"><div class="card-h"><h2>הנתונים שלך</h2></div><div class="set-list">
+    ${row('data-act="backup"',ICON_SAVE,"גיבוי לקובץ","כל ההוצאות, הקבלות וההגדרות בקובץ אחד")}
+    ${row('data-act="restore"',ICON.up,"שחזור מגיבוי","טעינת קובץ גיבוי, גם במכשיר אחר")}
+    ${row('data-act="csv"',ICON.doc,"ייצוא לאקסל (CSV)","כל התנועות בטבלה אחת")}
+  </div><p class="hint">${Sync.on?"הנתונים מסונכרנים עם הבית המשותף, ויש עותק גם במכשיר הזה.":"הנתונים לא נשמרים בשום שרת."} מומלץ לגבות מדי פעם, כדי לא לאבד נתונים ולהעביר אותם למכשיר אחר.</p>
+  <button class="btn danger block" data-act="wipe">מחיקת כל הנתונים</button></section>
   <section class="card"><div class="card-h"><h2>פרטיות ותנאי שימוש</h2></div><div class="set-list">
     <a class="set-item" href="legal.html#privacy" target="_blank" rel="noopener"><div class="si"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></div><div><b>מדיניות פרטיות</b><small>מה נשמר, איפה, ומה נשלח החוצה</small></div>${ICON.chev}</a>
     <a class="set-item" href="legal.html#terms" target="_blank" rel="noopener"><div class="si">${ICON.doc}</div><div><b>תנאי שימוש</b><small>מה האפליקציה עושה, ומה האחריות שלכם</small></div>${ICON.chev}</a>
     <a class="set-item" href="legal.html#a11y" target="_blank" rel="noopener"><div class="si"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.5" r="1.8"/><path d="M5 8.5l7 1.5 7-1.5M12 10v4.5M12 14.5l-3 6M12 14.5l3 6"/></svg></div><div><b>הצהרת נגישות</b><small>מה הונגש, ואיך לדווח על בעיה</small></div>${ICON.chev}</a>
   </div></section>
-  <p style="text-align:center;color:var(--muted);font-size:13px;margin:0">קופה קטנה · גרסה ${APP_VERSION} · ${S.expenses.length===1?"תנועה אחת שמורה":S.expenses.length+" תנועות שמורות"}</p>`;
+  <p class="ver">קופה קטנה · גרסה ${APP_VERSION}</p>`;
 }
 
 /* ================= binding ================= */
