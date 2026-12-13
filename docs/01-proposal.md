@@ -1,6 +1,6 @@
 # קופה קטנה: הצעת פרויקט וסקופ
 
-**צוות:** יובל מיטרני, סאלח גבר * https://github.com/ctcvyf8fbp-maker/kupa
+**צוות:** יובל מיטרני, סאלח גבר · **ריפו:** https://github.com/ctcvyf8fbp-maker/kupa
 
 ## 1. בעיה וצורך
 
