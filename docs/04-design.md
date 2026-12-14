@@ -2,6 +2,8 @@
 
 **צוות:** יובל מיטרני, סאלח גבר
 
+המסמך מתאר איך המערכת בנויה: הארכיטקטורה, הרכיבים והאחריות של כל אחד, המבנה ברמת הקוד (קבצים, פונקציות ונתונים), ה-Design Pattern, ההשוואה בין שתי חלופות וחלוקת העבודה. מה המערכת עושה מתואר ב[מסמך הדרישות](03-requirements.md).
+
 ## ארכיטקטורה
 
 קופה קטנה היא אפליקציית צד-לקוח. כל ההיגיון והנתונים נמצאים בטלפון. אותם קבצי אתר רצים בשתי צורות:
@@ -53,17 +55,102 @@ flowchart TB
 
 **סוכן AI:** אין במערכת. הסיבה מפורטת בהצעה, בסעיף 8.
 
+## המבנה ברמת הקוד
+
+**איך הקוד מאורגן:** אין framework ואין שלב בנייה. כל קובץ JavaScript הוא סקריפט רגיל, והקבצים חולקים משתנים ופונקציות גלובליים, כמו המצב `S` והפונקציות `save()`, `render()` ו-`toast()`. הקובץ `index.html` טוען אותם בסדר הזה, ו-`app.js` נטען אחרון, כי הוא מפעיל את כל השאר:
+
+```
+firebase-config.js → native.js → warranty.js → extras.js → charges.js → scan.js → report.js → push.js → app.js
+```
+
+### קבצים ופונקציות
+
+| קובץ | שורות | מה יש בו | פונקציות וממשקים עיקריים |
+|---|---|---|---|
+| `app.js` | 948 | המצב והשמירה שלו, ציור המסכים, טופס ההוספה, הוצאות קבועות וליבת קליטת התשלומים | `load()`, `save()`, `render()`, `homeView()`, `openAdd()`, `saveForm()`, `autoCat()`, `runRecurring()`, `intake()`, `parseAmount()`, `addPayment()` |
+| `charges.js` | 418 | הודעות חיוב וכרטיסים | `parseCharge()`, `splitMessages()`, `msgSig()`, `intakeSms()`, `manualMatch()`, `addCharge()`, `cardFor()` |
+| `scan.js` | 250 | קריאת קבלות בתוך הטלפון, עם Tesseract (בתיקייה `vendor/ocr`) | `OCR.read()`, `receiptFields()`, `scanReceipt()` |
+| `warranty.js` | 272 | כספת האחריות, וקובצי הקבלות ב-IndexedDB | `IDB.put()`, `IDB.get()`, `wStatus()`, `wAlerts()`, `warrantyView()`, `saveItem()` |
+| `extras.js` | 714 | הכנסות, יעדים, נעילה, התקנה, מצב הדגמה וקריאת קובצי אקסל | `Lock`, `openIncomes()`, `goalsCard()`, `detectSubs()`, `openImport()`, `buildDemo()` |
+| `report.js` | 135 | הדוח החודשי כקובץ PDF | `reportPdf()`, `pdfFromJpegs()`, `saveReport()` |
+| `push.js` | 270 | תזכורות: באתר מצפינה אותן ורושמת אותן בשרת, ובאפליקציה לאייפון מתזמנת אותן בטלפון | `Push.enable()`, `Push.sync()`, `Push.seal()`, `Push.off()` |
+| `sw.js` | 104 | service worker: שומר את קבצי האתר לעבודה בלי אינטרנט, ומקבל את התזכורות | האירועים `install`, `fetch`, `push`, `notificationclick` |
+| `native.js` | 181 | הגשר לאפליקציה לאייפון. באתר הוא לא פועל | `Native.init()`, `Native.payments()`, `Native.receipt()`, `Native.file()` |
+| `native/ios/App/App/Payments.swift` | 363 | שלוש פעולות לקיצורים, ורשימת ההמתנה | `RecordPaymentIntent`, `RecordMessageIntent`, `SaveReceiptIntent`, `PaymentQueue.add()`, `PaymentQueue.all()`, `PaymentQueue.remove()`, `PaymentQueue.announce()` |
+| `native/ios/App/App/SceneDelegate.swift` | 300 | `KupaPlugin`, הממשק בין הדף לאייפון | `payments`, `paymentsDone`, `receiptFile`, `bioVerify`, `shareFile`, `previewFile`, `addEvents` |
+| `server/worker.js` | 234 | Cloudflare Worker: מגיש את קבצי האתר ומחזיק את התזכורות | `/api/push/key`, `/api/push/sync`, `/api/push/test`, `/api/push/off`, וה-Durable Objects `PushBox` ו-`PushKeys` |
+
+### מבנה הנתונים
+
+כל הנתונים של המשתמשת נמצאים באובייקט אחד, `S`, שנשמר כ-JSON ב-localStorage במפתח `kupa-v2`:
+
+```
+S = { v: 2, expenses: [], cats: [], cards: [], budget: 0, recurring: [],
+      learned: {}, items: [], incomes: [], goals: [], theme: "auto" }
+```
+
+- `expenses`: ההוצאות (השדות בטבלה למטה).
+- `cats`: הקטגוריות, כל אחת עם מילות מפתח (`kw`).
+- `cards`: הכרטיסים (`id`, `last4`, `issuer`, `name`, `color`).
+- `learned`: לכל בית עסק, הקטגוריה שנבחרה לו בפעם האחרונה.
+- `recurring`: הוצאות קבועות. `items`: מוצרים בכספת האחריות. `incomes`, `goals`: הכנסות ויעדים.
+
+| שדה בהוצאה | מה הוא |
+|---|---|
+| `id` | מזהה |
+| `amount` | סכום בשקלים. זיכוי הוא סכום שלילי |
+| `cat`, `merchant`, `note` | קטגוריה, בית עסק, הערה |
+| `date`, `ts` | תאריך ההוצאה (`YYYY-MM-DD`), וזמן התשלום או הרישום |
+| `method`, `card` | אמצעי התשלום, ומזהה הכרטיס מתוך `S.cards` |
+| `src` | המקור: `wallet` (אפל פי), `sms` (הודעת חיוב) או `receipt` (קבלה). בהוצאה ידנית אין שדה כזה |
+| `wid`, `sig` | המזהה של התשלום ברשימת ההמתנה, וטביעת האצבע של הודעת החיוב. בעזרתם מזהים כפילויות |
+| `inst`, `recur` | פרטי עסקה בתשלומים (`{g, i, n, total}`), וסימון של הוצאה קבועה |
+| `receipt` | הקישור לקובץ הקבלה ב-IndexedDB (`rid`) |
+
+שלושה דברים נשמרים מחוץ ל-`S`:
+- **קובצי קבלות** נשמרים ב-IndexedDB (האובייקט `IDB` ב-`warranty.js`), כי הם גדולים מדי בשביל localStorage.
+- **רשימת ההמתנה באייפון** היא הקובץ `kupa-payments.json` בתיקייה של האפליקציה. הוא נכתב גם כשהטלפון נעול, אם הטלפון נפתח פעם אחת מאז שהודלק.
+- **תזכורות באתר** נשמרות בשרת, מוצפנות, בתוך `PushBox`. המפתח להצפנה נשאר בטלפון.
+
+### הסיפור המרכזי ברמת הקוד (US1)
+
+1. הארנק מפעיל את האוטומציה, והקיצורים מריצים ברקע את `RecordPaymentIntent.perform()` ב-`Payments.swift` (`openAppWhenRun = false`, כלומר בלי לפתוח את האפליקציה).
+2. `PaymentQueue.add()` כותבת `{id, amount, merchant, card, ts}` לקובץ `kupa-payments.json`, ו-`PaymentQueue.announce()` מציגה את ההתראה "נרשמו X ₪ · בית העסק".
+3. כשהאפליקציה נפתחת או חוזרת למסך (האירוע `appStateChange` ב-`Native.init()`), או מיד אם היא כבר פתוחה (האירוע `payment` של `KupaPlugin`), `Native.payments()` מבקשת את הרשימה מ-`KupaPlugin.payments()`.
+4. לכל תשלום, `parseAmount()` הופכת את הסכום למספר. אם אין סכום, נפתח טופס ההוספה (`addFor()`). אחרת נקראת `addPayment({amount, merchant, card, when, wid})`.
+5. `addPayment()` מחזירה `null` אם התשלום כבר נרשם. אחרת היא בוחרת קטגוריה (`autoCat()`) וכרטיס (`cardFor()`), ומוסיפה ל-`S.expenses` הוצאה עם `src: "wallet"`.
+6. `save()` כותבת את `S` ל-localStorage, ו-`render()` מציירת את המסך מחדש.
+7. רק אחרי השמירה, `KupaPlugin.paymentsDone({ids})` מוחקת את התשלומים מהקובץ, ו-`paidToast()` מציגה "נרשמו X ₪" עם כפתור "שינוי".
+
+[תרשים ה-Sequence](diagrams/sequence.png) מראה את אותו רצף.
+
+### ממשקים חיצוניים
+
+| ממשק | מה עובר בו |
+|---|---|
+| פעולות בקיצורים (App Intents) | "רישום תשלום": סכום, בית עסק, כרטיס. "רישום הודעת חיוב": הודעה ושולח. "שמירת קבלה": הודעה עם קישור לקבלה |
+| קישור לאפליקציה | `kupaktana://add#amount=…&merchant=…&card=…` באפליקציה, או אותם פרמטרים אחרי `#` בכתובת האתר. הפרמטר `sms` מעביר הודעת חיוב. מה שאחרי `#` לא נשלח לשרת |
+| שרת התזכורות | בקשות HTTPS לנתיבים `/api/push/...`. התזכורות מוצפנות בטלפון לפני השליחה |
+| בנייה ובדיקה של האפליקציה לאייפון | `.github/workflows/ios.yml` בונה את האפליקציה ב-GitHub Actions, מתקין אותה בסימולטור ופותח בה קישור תשלום לבדיקה |
+
 ## Design Pattern: Adapter
 
-לכל מקור של תשלום יש פורמט אחר:
+תשלום יכול להגיע מכמה מקורות, ולכל מקור פורמט אחר:
 - הפעולה בקיצורים מעבירה מחרוזות.
-- הודעת SMS היא טקסט חופשי.
-- קבלה היא תמונה.
-- קישור `kupaktana://` הוא כתובת URL.
+- קישור מעביר פרמטרים אחרי `#`.
+- הודעת חיוב היא טקסט חופשי.
+- קבלה היא תמונה או PDF.
 
-לכל מקור יש מתאם (adapter) שמתרגם את הקלט שלו לממשק אחד: `addPayment({amount, merchant, card, when, wid})`. הליבה, כלומר מניעת הכפילויות, בחירת הקטגוריה והשיוך לכרטיס, כתובה פעם אחת ולא יודעת מאיפה הגיע התשלום.
+לכל מקור יש מתאם (adapter) שמתרגם את הקלט שלו לאותו מבנה: סכום, בית עסק, כרטיס וזמן. אחרי התרגום כל המקורות עוברים דרך אותן פונקציות ליבה: `autoCat()` בוחרת קטגוריה, `cardFor()` מוצאת או פותחת כרטיס, ופונקציית הרישום בודקת כפילויות מול כל ההוצאות, מכל המקורות.
 
-**למה Adapter:** כך מוסיפים מקור חדש (למשל קובץ אקסל או התראות באנדרואיד) רק בכתיבת מתאם חדש, בלי לגעת בליבה. בנוסף, כפילות בין מקורות (אותו תשלום מאפל פי וגם מ-SMS) נתפסת במקום אחד.
+| מקור | המתאם | איך נרשם |
+|---|---|---|
+| הפעולה "רישום תשלום" | `Native.payments()` ב-`native.js` | `addPayment()` |
+| קישור (`#amount=…&merchant=…`) | `intake()` ב-`app.js` | `addPayment()` |
+| הודעת חיוב | `intakeSms()` ו-`parseCharge()` ב-`charges.js` | `addCharge()`, כי הודעה יכולה להיות גם עסקה בתשלומים, זיכוי או מטבע חוץ |
+| קבלה | `scanReceipt()` ו-`receiptFields()` ב-`scan.js` | ממלאת את טופס ההוספה, או מצורפת להוצאה קיימת עם אותו סכום (`Native.receipt()`) |
+
+**למה Adapter:** מקור חדש (למשל קובץ אקסל או התראות באנדרואיד) מוסיף רק מתאם, בלי לשנות את פונקציות הליבה. ובגלל שכל המקורות נבדקים מול אותה רשימת הוצאות, תשלום שמגיע גם מאפל פי וגם בהודעת חיוב נרשם פעם אחת: `addPayment()` מדלגת על תשלום כשכבר יש הודעת חיוב על אותו סכום בהפרש של עד 30 דקות, ו-`manualMatch()` מחברת הודעת חיוב לתשלום של אפל פי מאותו יום, במקום לרשום אותה שוב.
 
 ראו את [תרשים ה-Class](diagrams/class.png).
 
@@ -103,6 +190,8 @@ flowchart TB
 ![תרשים Use Case](diagrams/use-case.png)
 
 ### תרשים Class
+בקוד אין מחלקות של JavaScript. התרשים מציג את מבני הנתונים ואת המודולים כמחלקות, עם שמות הפונקציות שבקוד.
+
 ![תרשים Class](diagrams/class.png)
 
 ### תרשים Sequence: רישום תשלום באפל פי (US1)

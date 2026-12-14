@@ -13,9 +13,9 @@
 | מסמך | קישור |
 |---|---|
 | הצעה וסקופ | [docs/01-proposal.md](docs/01-proposal.md) |
-| דרישות: 3 סיפורי משתמש (MVP), בדיקות קבלה, תרחיש שימוש | [docs/03-requirements.md](docs/03-requirements.md) |
+| דרישות: מה המערכת עושה, 3 סיפורי משתמש (MVP), בדיקות קבלה, תרחיש שימוש | [docs/03-requirements.md](docs/03-requirements.md) |
 | באקלוג (משימות, עדיפויות וספרינטים) | [docs/backlog.md](docs/backlog.md) |
-| תכנון מערכת | [docs/04-design.md](docs/04-design.md) |
+| תכנון מערכת: ארכיטקטורה, רכיבים, מבנה הקוד והנתונים | [docs/04-design.md](docs/04-design.md) |
 | תרשים Use Case | [docs/diagrams/use-case.png](docs/diagrams/use-case.png) |
 | תרשים Class | [docs/diagrams/class.png](docs/diagrams/class.png) |
 | תרשים Sequence | [docs/diagrams/sequence.png](docs/diagrams/sequence.png) |
@@ -30,6 +30,8 @@
 - `push.js`, `sw.js`: תזכורות ועבודה בלי אינטרנט.
 - `native.js`, `native/`: האפליקציה לאייפון (Capacitor ו-Swift). פרטים ב-[native/README.md](native/README.md).
 - `server/worker.js`: שרת התזכורות ב-Cloudflare.
+
+הפירוט ברמת הקוד, כולל הפונקציות שבכל קובץ, מבנה הנתונים והסיפור המרכזי לפי שמות הפונקציות, נמצא ב[מסמך התכנון](docs/04-design.md).
 
 ## עבודה עם כלי AI
 
