@@ -6,7 +6,7 @@
 
 **מצב:** גרסה ראשונה עובדת. האתר זמין כ-PWA, ויש אפליקציה לאייפון בבדיקות (התקנה עצמית). עכשיו בודקים את הרישום האוטומטי באייפון אמיתי ואת הפענוח מול הודעות חיוב אמיתיות.
 
-**צוות:** יובל מיטרני, סאלח גבר
+**צוות:** יובל מיטרני (בעלת המוצר), סאלח גבר (מנהל התהליך)
 
 ## הגשת אמצע: מסמכים
 
@@ -15,7 +15,7 @@
 | הצעה וסקופ | [docs/01-proposal.md](docs/01-proposal.md) |
 | דרישות: מה המערכת עושה, 3 סיפורי משתמש (MVP), בדיקות קבלה, תרחיש שימוש | [docs/03-requirements.md](docs/03-requirements.md) |
 | באקלוג (משימות, עדיפויות וספרינטים) | [docs/backlog.md](docs/backlog.md) |
-| תכנון מערכת: ארכיטקטורה, רכיבים, מבנה הקוד והנתונים | [docs/04-design.md](docs/04-design.md) |
+| תכנון מערכת: ארכיטקטורה, רכיבים, חלוקת החלטות ומשימות, ומבנה הקוד והנתונים | [docs/04-design.md](docs/04-design.md) |
 | תרשים Use Case | [docs/diagrams/use-case.png](docs/diagrams/use-case.png) |
 | תרשים Class | [docs/diagrams/class.png](docs/diagrams/class.png) |
 | תרשים Sequence | [docs/diagrams/sequence.png](docs/diagrams/sequence.png) |
