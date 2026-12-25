@@ -1,6 +1,6 @@
 # תרשים Class
 
-המבנה של הנתונים (`S` ב-`app.js`), והמתאמים (Adapter) שמזינים את `addPayment`.
+המבנה של הנתונים (`S` ב-`app.js`), והמתאמים (Adapter) שמזינים את פונקציות הליבה. השמות הם השמות שבקוד.
 
 ```mermaid
 classDiagram
@@ -14,6 +14,7 @@ classDiagram
     +Income[] incomes
     +Goal[] goals
     +map learned
+    +load()
     +save()
     +render()
   }
@@ -28,6 +29,7 @@ classDiagram
     +string src
     +number ts
     +string wid
+    +string sig
   }
   class Category {
     +string id
@@ -65,22 +67,26 @@ classDiagram
   class PaymentIntake {
     <<core>>
     +addPayment(amount, merchant, card, when, wid) Expense
+    +addCharge(charge) Expense
+    +manualMatch(charge) Expense
     +parseAmount(text) number
-    -isDuplicate() bool
-    -autoCat(merchant) string
-    -cardFor(last4, issuer) Card
+    +autoCat(merchant) string
+    +cardFor(last4, issuer) Card
   }
   class WalletAdapter {
     +Native.payments()
   }
   class SmsAdapter {
-    +parseCharge(text)
+    +intakeSms(text, from)
+    +parseCharge(text, from)
   }
   class ReceiptAdapter {
-    +scan(photo)
+    +scanReceipt(image)
+    +receiptFields(text)
+    +Native.receipt()
   }
   class LinkAdapter {
-    +intake(url)
+    +intake()
   }
   class RecordPaymentIntent {
     <<Swift>>
@@ -94,6 +100,7 @@ classDiagram
     +add()
     +all()
     +remove(ids)
+    +announce()
   }
 
   State "1" *-- "*" Expense
@@ -103,10 +110,10 @@ classDiagram
   State "1" *-- "*" Item
   Expense --> Category : cat
   Expense --> Card : card
-  WalletAdapter ..> PaymentIntake
-  SmsAdapter ..> PaymentIntake
-  ReceiptAdapter ..> PaymentIntake
-  LinkAdapter ..> PaymentIntake
+  WalletAdapter ..> PaymentIntake : addPayment
+  LinkAdapter ..> PaymentIntake : addPayment
+  SmsAdapter ..> PaymentIntake : addCharge
+  ReceiptAdapter ..> PaymentIntake : autoCat
   PaymentIntake ..> State
   RecordPaymentIntent ..> PaymentQueue
   WalletAdapter ..> PaymentQueue : דרך KupaPlugin

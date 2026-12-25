@@ -6,15 +6,16 @@
 
 **מצב:** גרסה ראשונה עובדת. האתר זמין כ-PWA, ויש אפליקציה לאייפון בבדיקות (התקנה עצמית). עכשיו בודקים את הרישום האוטומטי באייפון אמיתי ואת הפענוח מול הודעות חיוב אמיתיות.
 
-**צוות:** יובל מיטרני, סאלח גבר
+**צוות:** יובל מיטרני (בעלת המוצר), סאלח גבר (מנהל התהליך)
+
 ## הגשת אמצע: מסמכים
 
 | מסמך | קישור |
 |---|---|
 | הצעה וסקופ | [docs/01-proposal.md](docs/01-proposal.md) |
-| דרישות: 3 סיפורי משתמש (MVP), בדיקות קבלה, תרחיש שימוש | [docs/03-requirements.md](docs/03-requirements.md) |
+| דרישות: מה המערכת עושה, 3 סיפורי משתמש (MVP), בדיקות קבלה, תרחיש שימוש | [docs/03-requirements.md](docs/03-requirements.md) |
 | באקלוג (משימות, עדיפויות וספרינטים) | [docs/backlog.md](docs/backlog.md) |
-| תכנון מערכת | [docs/04-design.md](docs/04-design.md) |
+| תכנון מערכת: ארכיטקטורה, רכיבים, חלוקת החלטות ומשימות, ומבנה הקוד והנתונים | [docs/04-design.md](docs/04-design.md) |
 | תרשים Use Case | [docs/diagrams/use-case.png](docs/diagrams/use-case.png) |
 | תרשים Class | [docs/diagrams/class.png](docs/diagrams/class.png) |
 | תרשים Sequence | [docs/diagrams/sequence.png](docs/diagrams/sequence.png) |
@@ -48,12 +49,13 @@
 - `native.js`, `native/`: האפליקציה לאייפון (Capacitor ו-Swift). פרטים ב-[native/README.md](native/README.md).
 - `server/worker.js`: שרת התזכורות ב-Cloudflare.
 
+הפירוט ברמת הקוד, כולל הפונקציות שבכל קובץ, מבנה הנתונים והסיפור המרכזי לפי שמות הפונקציות, נמצא ב[מסמך התכנון](docs/04-design.md).
+
 ## עבודה עם כלי AI
 
 | כלי | גרסה | איפה השתמשנו | איך |
 |---|---|---|---|
 | Claude Code (Anthropic) | Claude Opus 5.5 | קוד: הממשק, פענוח הודעות חיוב, האפליקציה לאייפון. מסמכי ההגשה ותרשימים | ביקשנו בעברית, בדקנו כל שינוי בבדיקות אוטומטיות (Playwright, סימולטור אייפון ב-GitHub Actions) ובטלפון, ותיקנו |
-| [כלי נוסף אם היה] | | | |
 
 **בדיקה:** כל פלט נבדק מול הדרישות במסמך הדרישות לפני שהוכנס.
 
