@@ -25,7 +25,7 @@
 
 - **בדפדפן:** מגישים את התיקייה כאתר סטטי, למשל `python3 -m http.server 8000`, ופותחים `http://localhost:8000`. עם נתוני דוגמה: `http://localhost:8000/?demo`.
 - **באייפון:** בכל שינוי ב-`native/`, GitHub Actions בונה `kupa.ipa` (Actions ← iPhone app ← Artifacts, או התג `ios-build`). מתקינים עם SideStore ו-Apple ID רגיל, ואז מגדירים בקיצורים אוטומציה של הארנק עם הפעולה "רישום תשלום". פרטים ב-[native/README.md](native/README.md).
-- **בדיקות:** `node tests/acceptance.cjs` (צריך Playwright). התוצאות ב-[docs/tests.md](docs/tests.md).
+- **בדיקות:** `node tests/acceptance.cjs` (בדיקות קבלה) ו-`node tests/edge-cases.cjs` (בדיקות קצה). צריך Playwright. התוצאות ב-[docs/tests.md](docs/tests.md).
 
 ## הגשה שנייה: מסמכים
 

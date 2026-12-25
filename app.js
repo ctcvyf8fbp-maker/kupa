@@ -1,6 +1,6 @@
 "use strict";
 /* ================= constants ================= */
-const APP_VERSION="11 · 4.12.2026";
+const APP_VERSION="12 · 25.12.2026";
 const DEMO=(()=>{try{if(new URLSearchParams(location.search).has("demo"))sessionStorage.setItem("kupa-demo","1");return sessionStorage.getItem("kupa-demo")==="1"}catch{return false}})();
 const KEY=DEMO?"kupa-demo-v1":"kupa-v2", OLDKEY="kupa-v1";
 const COLORS=["#3f9b6b","#e0703c","#3d7fd1","#8a5cd0","#d4487a","#c99a1c","#1f9d9d","#7a8299","#e05a5a","#5aa6e0","#b5651d","#6b9b2a"];
@@ -455,8 +455,10 @@ function drawAmount(){
   const a=F.amount;const n=parseFloat(a)||0;
   if(!a){el.textContent="0";el.classList.add("zero")}else{const [i,d]=a.split(".");el.textContent=Number(i||0).toLocaleString("he-IL")+(d!==undefined?"."+d:"");el.classList.remove("zero")}
   const it=F.method==="credit"&&F.inst>1&&n?instSplit(effectiveTotal()||n,F.inst):null;
-  $("instNote").textContent=!it?"":it.first===it.per?`${F.inst} תשלומים של ${fmt2(it.per)} ₪ בחודש`:`תשלום ראשון של ${fmt2(it.first)} ₪, ואחריו ${F.inst-1} תשלומים של ${fmt2(it.per)} ₪`;
-  const ok=n>0;$("fSave").disabled=!ok;
+  // every installment is at least 1 agora: a total too small for that many installments is not saved (F7: no expense of 0)
+  const tiny=!!it&&!F.recur&&it.per<=0;
+  $("instNote").textContent=!it?"":tiny?`הסכום קטן מדי בשביל ${F.inst} תשלומים`:it.first===it.per?`${F.inst} תשלומים של ${fmt2(it.per)} ₪ בחודש`:`תשלום ראשון של ${fmt2(it.first)} ₪, ואחריו ${F.inst-1} תשלומים של ${fmt2(it.per)} ₪`;
+  const ok=n>0&&!tiny;$("fSave").disabled=!ok;
   $("fSave").textContent=ok?`שמירה · ${fmt2(n)} ₪`:"שמירה";
   afterDrawAmount();
 }
@@ -479,6 +481,7 @@ function reopenAdd(){const keep=F;openAdd(keep.id?{edit:keep.id}:{});Object.assi
 
 function saveForm(){
   const total=effectiveTotal();if(!total)return;const orig=origOf();
+  if(F.method==="credit"&&!F.recur&&F.inst>1&&instSplit(total,F.inst).per<=0)return;
   const merchant=F.merchant.trim();
   let cat=F.cat||autoCat(merchant)||"other";
   if(merchant&&cat)S.learned[norm(merchant)]=cat;

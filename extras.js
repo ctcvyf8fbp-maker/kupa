@@ -588,7 +588,8 @@ function parseVoiceLocal(t){
   if(m)amount=parseFloat(m[1]);
   else{let total=0,cur=0;s.split(/\s+/).forEach(w=>{const w2=w.replace(/^ו/,"");if(HEB_NUM[w2]!==undefined){const v=HEB_NUM[w2];if(v===100||v===1000){cur=(cur||1)*v;total+=cur;cur=0}else if(v>=200)total+=v;else cur+=v}});total+=cur;if(total)amount=total}
   let method=null;if(/מזומן/.test(s))method="cash";else if(/ביט|פייבוקס/.test(s))method="bit";else if(/אשראי|כרטיס/.test(s))method="credit";
-  let merchant="";const mm=s.replace(/\s(?:ו?(?:אחד|אחת|שתיים|שניים|שלוש|שלושה|ארבע|ארבעה|חמש|חמישה|שש|שישה|שבע|שבעה|שמונה|תשע|תשעה|עשר|עשרה|עשרים|שלושים|ארבעים|חמישים|שישים|שבעים|שמונים|תשעים|מאה|מאתיים|אלף|אלפיים))(?=\s)/g," ").match(/(?:\sב-?|\sאצל\s)\s*([^\d]+?)(?:\s(?:ב|ב-)?(?:מזומן|אשראי|ביט|כרטיס)|\s*$)/);
+  // the business: the words after "ב" or "אצל". "בכרטיס", "במזומן" and the like are the payment method, not the business
+  let merchant="";const mm=s.replace(/\s(?:ו?(?:אחד|אחת|שתיים|שניים|שלוש|שלושה|ארבע|ארבעה|חמש|חמישה|שש|שישה|שבע|שבעה|שמונה|תשע|תשעה|עשר|עשרה|עשרים|שלושים|ארבעים|חמישים|שישים|שבעים|שמונים|תשעים|מאה|מאתיים|אלף|אלפיים))(?=\s)/g," ").match(/(?:\sב-?(?!(?:מזומן|אשראי|ביט|פייבוקס|כרטיס)\s)|\sאצל\s)\s*([^\d]+?)(?:\s(?:ב|ב-)?(?:מזומן|אשראי|ביט|פייבוקס|כרטיס)|\s*$)/);
   if(mm)merchant=mm[1].replace(/^(שקל|שקלים|ש"ח)\s*/,"").replace(/\s(שקל|שקלים)$/,"").trim();
   return{amount,merchant,method};
 }
